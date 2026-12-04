@@ -86,7 +86,8 @@ export function buildServer(deps: BuildServerOptions = {}) {
         return
       }
 
-      callback(new Error('Not allowed by CORS'), false)
+      // Not an error: answer normally without CORS headers and let the browser block it.
+      callback(null, false)
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-Device-Id'],

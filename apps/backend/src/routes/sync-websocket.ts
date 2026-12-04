@@ -1,5 +1,5 @@
 import { buildItemHash } from '@golist/shared/domain/sync'
-import { listTypes, maxTodoPoints, type Item, type ListType } from '@golist/shared/domain/types'
+import { listTypes, maxDescriptionLength, maxTextLength, maxTodoPoints, type Item, type ListType } from '@golist/shared/domain/types'
 import websocket from '@fastify/websocket'
 import type { RawData, WebSocket } from 'ws'
 import { type FastifyInstance } from 'fastify'
@@ -59,19 +59,19 @@ const itemPatchSchema = z.object({
     z.object({
       id: z.uuid(),
       listId: z.uuid(),
-      name: z.string().min(1),
-      iconName: z.string().min(1),
-      quantityOrUnit: z.string().min(1).optional(),
-      category: z.string().min(1),
+      name: z.string().min(1).max(maxTextLength),
+      iconName: z.string().min(1).max(maxTextLength),
+      quantityOrUnit: z.string().min(1).max(maxTextLength).optional(),
+      category: z.string().min(1).max(maxTextLength),
       deleted: z.boolean(),
       createdAt: dateMillisSchema,
       updatedAt: dateMillisSchema,
-      description: z.string().min(1).optional(),
+      description: z.string().min(1).max(maxDescriptionLength).optional(),
       points: z.number().int().positive().max(maxTodoPoints).optional(),
       completedAt: dateMillisSchema.optional(),
       dueDate: dateMillisSchema.optional(),
-      assignedTo: z.string().min(1).optional(),
-      recurrence: z.string().min(1).optional(),
+      assignedTo: z.string().min(1).max(maxTextLength).optional(),
+      recurrence: z.string().min(1).max(maxTextLength).optional(),
     }),
   ),
 }).superRefine((payload, context) => {
@@ -88,7 +88,7 @@ const itemPatchSchema = z.object({
 const listMetadataPatchSchema = z.object({
   type: z.literal('list_metadata_patch'),
   listId: z.uuid(),
-  name: z.string().min(1),
+  name: z.string().min(1).max(maxTextLength),
   // Optional for clients that predate list types; unset keeps the stored type.
   listType: z.enum(listTypes).optional(),
   updatedAt: dateMillisSchema,
@@ -194,7 +194,8 @@ export function registerSyncWebsocketRoute(
   }
 
   void app.register(async (websocketApp) => {
-    await websocketApp.register(websocket)
+    // 1 MiB: far above any real message, far below ws's 100 MiB default.
+    await websocketApp.register(websocket, { options: { maxPayload: 1_048_576 } })
 
     websocketApp.get('/v1/ws', { websocket: true }, (connection) => {
       const state: ConnectionState = {}

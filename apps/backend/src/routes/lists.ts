@@ -1,5 +1,5 @@
 import { defaultCategoryLanguage, detectCategoryLanguageForNames, getCategoryAndIconForItemName, supportedCategoryLanguages } from '@golist/shared/domain/item-category-mapping'
-import { listTypes, maxTodoPoints, type TodoFields } from '@golist/shared/domain/types'
+import { listTypes, maxDescriptionLength, maxTextLength, maxTodoPoints, type TodoFields } from '@golist/shared/domain/types'
 import { type FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
@@ -9,28 +9,28 @@ import { ListSyncCache } from '../sync/list-sync-cache.js'
 
 const listIdParamsSchema = z.object({ listId: z.uuid() })
 const listPutBodySchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1).max(maxTextLength),
   listType: z.enum(listTypes).optional(),
   updatedAt: z.iso.datetime({ offset: true }).optional(),
 })
 const listCreateHeadersSchema = z.object({ 'x-device-id': z.uuid() })
 const itemParamsSchema = z.object({ listId: z.uuid(), itemId: z.uuid() })
 const itemUpsertSchema = z.object({
-  name: z.string().min(1),
-  quantityOrUnit: z.string().min(1).optional(),
-  iconName: z.string().min(1).optional(),
-  category: z.string().min(1).optional(),
+  name: z.string().min(1).max(maxTextLength),
+  quantityOrUnit: z.string().min(1).max(maxTextLength).optional(),
+  iconName: z.string().min(1).max(maxTextLength).optional(),
+  category: z.string().min(1).max(maxTextLength).optional(),
   language: z.enum(supportedCategoryLanguages).optional(),
   deleted: z.boolean(),
   updatedAt: z.iso.datetime({ offset: true }),
   // Todo fields: omitted keeps the stored value (so callers that predate
   // todo lists never wipe them), null clears it.
-  description: z.string().min(1).nullable().optional(),
+  description: z.string().min(1).max(maxDescriptionLength).nullable().optional(),
   points: z.number().int().positive().max(maxTodoPoints).nullable().optional(),
   completedAt: z.iso.datetime({ offset: true }).nullable().optional(),
   dueDate: z.iso.datetime({ offset: true }).nullable().optional(),
-  assignedTo: z.string().min(1).nullable().optional(),
-  recurrence: z.string().min(1).nullable().optional(),
+  assignedTo: z.string().min(1).max(maxTextLength).nullable().optional(),
+  recurrence: z.string().min(1).max(maxTextLength).nullable().optional(),
 })
 
 /** `undefined` (omitted) keeps the stored value, `null` clears it. */

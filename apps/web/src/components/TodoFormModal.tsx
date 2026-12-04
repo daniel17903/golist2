@@ -1,5 +1,5 @@
 import { memo, useCallback, type ChangeEvent, type FormEvent } from "react";
-import { maxTodoPoints } from "@golist/shared/domain/types";
+import { maxDescriptionLength, maxTodoPoints } from "@golist/shared/domain/types";
 import Modal from "./Modal";
 import RecurrenceInput from "./RecurrenceInput";
 import { TODO_TITLE_INPUT_ID, type TodoFormValues } from "../hooks/useTodoDialog";
@@ -128,6 +128,7 @@ const TodoFormModal = memo(function TodoFormModal({
           onChange={(event) => onChange({ description: event.target.value })}
           placeholder={t("todo.descriptionPlaceholder")}
           rows={3}
+          maxLength={maxDescriptionLength}
         />
       </div>
       <div className="modal__field">
