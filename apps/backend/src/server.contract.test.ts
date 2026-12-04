@@ -543,11 +543,6 @@ describe('sharing API contract basics', () => {
     expect(await statusOf({ method: 'GET', url: itemUrl, headers: otherDevice })).toBe(403)
     expect(await statusOf({ method: 'GET', url: `/v1/lists/${listId}/items/not-a-uuid`, headers: creator })).toBe(400)
 
-    const itemsUrl = `/v1/lists/${listId}/items`
-    expect(await statusOf({ method: 'GET', url: `${itemsUrl}?updatedAfter=2025-01-01T00:00:00.000Z`, headers: creator })).toBe(200)
-    expect(await statusOf({ method: 'GET', url: `${itemsUrl}?updatedAfter=2025-01-01T00:00:00+01:00`, headers: creator })).toBe(400)
-    expect(await statusOf({ method: 'GET', url: `${itemsUrl}?updatedAfter=2025-01-01T00:00:00.000Z`, headers: otherDevice })).toBe(403)
-
     expect(await statusOf({ method: 'GET', url: `/v1/lists/${listId}`, headers: creator })).toBe(200)
     expect(await statusOf({ method: 'GET', url: `/v1/lists/${listId}` })).toBe(400)
     expect(await statusOf({ method: 'GET', url: `/v1/lists/${listId}`, headers: otherDevice })).toBe(403)

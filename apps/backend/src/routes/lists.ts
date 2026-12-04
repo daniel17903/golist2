@@ -117,13 +117,6 @@ export function registerListRoutes(
     reply.code(204)
   })
 
-  app.get('/v1/lists/:listId/items', { preHandler: requireListAccess }, async (request) => {
-    const querystring = z.object({ updatedAfter: z.iso.datetime() }).parse(request.query)
-    const items = await listRepository.listItemsUpdatedAfter(request.auth!.listId, querystring.updatedAfter)
-
-    return { items }
-  })
-
   app.get('/v1/lists/:listId/items/:itemId', { preHandler: requireListAccess }, async (request, reply) => {
     const params = itemParamsSchema.parse(request.params)
     const item = await listRepository.getListItem(request.auth!.listId, params.itemId)

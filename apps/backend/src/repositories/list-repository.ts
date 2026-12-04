@@ -87,7 +87,6 @@ export interface ListRepository {
   getList(listId: string): Promise<ListRecord | null>
   deleteList(listId: string, deviceId: string): Promise<boolean>
   listItems(listId: string): Promise<ListItemRecord[]>
-  listItemsUpdatedAfter(listId: string, updatedAfter: string): Promise<ListItemRecord[]>
   getListItem(listId: string, itemId: string): Promise<ListItemRecord | null>
   upsertListItem(listId: string, itemId: string, deviceId: string, input: ItemUpsertInput): Promise<UpsertListItemResult>
   upsertListItems(listId: string, deviceId: string, entries: ItemBatchUpsertEntry[]): Promise<UpsertListItemResult[]>

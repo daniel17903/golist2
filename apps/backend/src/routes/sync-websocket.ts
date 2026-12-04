@@ -6,7 +6,7 @@ import { type FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
 import { todoFieldsToIso, toSyncItem } from '../repositories/item-snapshot.js'
-import { type ListRepository } from '../repositories/list-repository.js'
+import { type ListItemRecord, type ListRepository } from '../repositories/list-repository.js'
 import { ListBroadcaster, send as sendToSocket } from '../sync/list-broadcaster.js'
 import { ListSyncCache } from '../sync/list-sync-cache.js'
 
@@ -354,15 +354,19 @@ export function registerSyncWebsocketRoute(
             const losingIndexes = results
               .map((result, index) => (result.outcome === 'ignored' ? index : -1))
               .filter((index) => index >= 0)
+            // One read of the list instead of one query per item.
+            const storedById =
+              losingIndexes.length > 0 || acceptedIndexes.length > 0
+                ? new Map((await listRepository.listItems(parsedPayload.listId)).map((item) => [item.id, item]))
+                : new Map<string, ListItemRecord>()
             if (losingIndexes.length > 0) {
-              const winners = await Promise.all(
-                losingIndexes.map(async (index) => {
-                  const stored = await listRepository.getListItem(parsedPayload.listId, parsedPayload.items[index].id)
+              const differing = losingIndexes
+                .map((index) => {
+                  const stored = storedById.get(parsedPayload.items[index].id)
                   const winner = stored ? toSyncItem(stored) : null
                   return winner && buildItemHash(winner) !== buildItemHash(parsedPayload.items[index]) ? winner : null
-                }),
-              )
-              const differing = winners.filter((item): item is Item => item !== null)
+                })
+                .filter((item): item is Item => item !== null)
               if (differing.length > 0) {
                 send(socket, { type: 'item_patch', listId: parsedPayload.listId, items: differing })
               }
@@ -374,16 +378,10 @@ export function registerSyncWebsocketRoute(
               // subscribe_list/list_digest/hash_diff rebuild it from Postgres.
               listSyncCache.invalidate(parsedPayload.listId)
 
-              const canonicalItems = await Promise.all(
-                acceptedIndexes.map(async (index) => {
-                  const item = await listRepository.getListItem(
-                    parsedPayload.listId,
-                    parsedPayload.items[index].id,
-                  )
-                  return item ? toSyncItem(item) : null
-                }),
-              )
-              const accepted = canonicalItems.filter((item): item is Item => item !== null)
+              const accepted = acceptedIndexes
+                .map((index) => storedById.get(parsedPayload.items[index].id))
+                .filter((item): item is ListItemRecord => item !== undefined)
+                .map((item) => toSyncItem(item))
               if (accepted.length > 0) {
                 // Include the sender so its client-generated createdAt/listId
                 // are replaced with the canonical persisted representation.

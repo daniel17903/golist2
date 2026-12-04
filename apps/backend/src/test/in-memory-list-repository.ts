@@ -204,13 +204,6 @@ export class InMemoryListRepository implements ListRepository {
       .map((item) => ({ ...item }))
   }
 
-  async listItemsUpdatedAfter(listId: string, updatedAfter: string): Promise<ListItemRecord[]> {
-    return [...this.items.values()]
-      .filter((item) => item.listId === listId && item.updatedAt > updatedAfter)
-      .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt) || a.id.localeCompare(b.id))
-      .map((item) => ({ ...item }))
-  }
-
   async getListItem(listId: string, itemId: string): Promise<ListItemRecord | null> {
     const item = this.items.get(itemId)
     if (!item || item.listId !== listId) {

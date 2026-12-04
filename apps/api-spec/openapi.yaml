@@ -58,14 +58,6 @@ components:
       description: The connector's secret key, as returned when the connector was created or its key regenerated.
       schema:
         type: string
-    UpdatedAfter:
-      name: updatedAfter
-      in: query
-      required: true
-      description: UTC timestamp with a `Z` suffix (offsets such as `+01:00` are rejected with 400).
-      schema:
-        type: string
-        format: date-time
   schemas:
     ErrorResponse:
       type: object
@@ -232,14 +224,6 @@ components:
           type: [string, 'null']
           minLength: 1
           description: 'Omitted keeps the stored value, null clears it. Todo lists: JSON-encoded recurrence rule `{"every":n,"unit":"day|week|month","weekday"?,"anchor":"from_due_date|from_completion"}`.'
-    UpdatedItemsResponse:
-      type: object
-      required: [items]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/ListItem"
     ShareTokenEntry:
       type: object
       required: [tokenId, listId, createdAt]
@@ -665,25 +649,6 @@ paths:
       responses:
         "204":
           description: List deleted
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-  /v1/lists/{listId}/items:
-    parameters:
-      - $ref: "#/components/parameters/ListId"
-    get:
-      operationId: listItemsUpdatedAfter
-      summary: Fetch items updated after timestamp
-      parameters:
-        - $ref: "#/components/parameters/UpdatedAfter"
-      responses:
-        "200":
-          description: Updated items
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UpdatedItemsResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "403":
