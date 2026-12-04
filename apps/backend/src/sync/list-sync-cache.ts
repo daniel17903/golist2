@@ -28,7 +28,14 @@ export type ListSyncSnapshot = {
 export class ListSyncCache {
   private readonly snapshots = new Map<string, ListSyncSnapshot>()
 
+  // Bumped by every `invalidate`. A load that started before a bump may have
+  // read rows from before the write, so its result is not cached. One global
+  // counter (instead of one per list) keeps memory bounded; the cost is only
+  // that a load overlapping a write to another list is not cached either.
+  private generation = 0
+
   invalidate(listId: string): void {
+    this.generation += 1
     this.snapshots.delete(listId)
   }
 
@@ -38,6 +45,7 @@ export class ListSyncCache {
       return cached
     }
 
+    const generationAtStart = this.generation
     const items = await loadItems()
     const snapshot: ListSyncSnapshot = {
       items,
@@ -45,7 +53,9 @@ export class ListSyncCache {
       summaries: buildItemSummaries(items),
     }
 
-    this.snapshots.set(listId, snapshot)
+    if (generationAtStart === this.generation) {
+      this.snapshots.set(listId, snapshot)
+    }
     return snapshot
   }
 }
