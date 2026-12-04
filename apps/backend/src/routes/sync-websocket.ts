@@ -185,6 +185,11 @@ export function registerSyncWebsocketRoute(
   const detachFromBroadcasts = (socket: ServerSocket, state: ConnectionState) => {
     if (state.subscribedListId) {
       broadcaster.remove(state.subscribedListId, socket)
+      // Nobody is listening any more: drop the cached snapshot so memory
+      // does not grow with every list subscribed since restart.
+      if (broadcaster.count(state.subscribedListId) === 0) {
+        listSyncCache.invalidate(state.subscribedListId)
+      }
     }
   }
 
