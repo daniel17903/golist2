@@ -258,11 +258,11 @@ background in `docs/frontend-performance-plan.md`. Checklist for every change in
 ## Production API
 - **Base URL**: `https://go-list.app/api/` (not just `/v1/`)
 - **Health endpoint**: `https://go-list.app/api/health` returns `{"status":"ok"}`
-- **CORS requirement**: API calls from scripts/tools must include `Origin: https://go-list.app` header, otherwise the server returns 500 errors.
+- **CORS**: requests without an `Origin` header (scripts, curl) are allowed. A request with a disallowed `Origin` is still answered normally but without CORS headers, so browsers block it (non-production also allows localhost origins).
 - **Share token redemption flow**:
-  1. POST to `/api/v1/share-tokens/{shareToken}/redeem` with `x-device-id` (UUID) and `Origin: https://go-list.app` headers
+  1. POST to `/api/v1/share-tokens/{shareToken}/redeem` with an `x-device-id` (UUID) header
   2. Response: `{"listId": "..."}`
-  3. GET `/api/v1/lists/{listId}` with same headers to fetch list data
+  3. GET `/api/v1/lists/{listId}` with the same header to fetch list data
 - **Default category**: Items that don't match any known category mapping are assigned `"other"`. This is the fallback in `apps/web/src/state/useStore.ts`: `category: resolvedCategory ?? "other"`.
 
 ## Tooling note

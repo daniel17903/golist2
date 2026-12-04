@@ -1,3 +1,4 @@
+import { maxTextLength } from "@golist/shared/domain/types";
 import { memo, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { getItemIcon } from "../domain/categories";
@@ -148,6 +149,7 @@ const AddItemDialog = memo(function AddItemDialog({
             onChange={(event) => onItemNameChange(event.target.value)}
             placeholder={t("addItem.placeholder")}
             aria-label={t("addItem.itemName")}
+            maxLength={maxTextLength}
           />
         </form>
         <div className="modal__grid">

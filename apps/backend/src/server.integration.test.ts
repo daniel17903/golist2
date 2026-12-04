@@ -150,6 +150,45 @@ describe('backend runtime integration', () => {
     expect(response.headers.get('access-control-allow-headers')).toContain('X-Device-Id')
   })
 
+  it('answers a disallowed origin normally, without CORS headers (not a 500)', async () => {
+    const response = await fetch(`${baseUrl}/health`, { headers: { origin: 'https://evil.example' } })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('access-control-allow-origin')).toBeNull()
+
+    const preflight = await fetch(`${baseUrl}/v1/lists/${crypto.randomUUID()}`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://evil.example', 'access-control-request-method': 'PUT' },
+    })
+    expect(preflight.status).toBeLessThan(500)
+    expect(preflight.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
+  it('rejects an item name over the length limit with 400', async () => {
+    const listId = crypto.randomUUID()
+    const headers = { 'content-type': 'application/json', 'x-device-id': testDeviceId }
+    await fetch(`${baseUrl}/v1/lists/${listId}`, { method: 'PUT', headers, body: JSON.stringify({ name: 'Limits' }) })
+
+    const response = await fetch(`${baseUrl}/v1/lists/${listId}/items/${crypto.randomUUID()}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ name: 'x'.repeat(501), deleted: false, updatedAt: new Date().toISOString() }),
+    })
+
+    expect(response.status).toBe(400)
+  })
+
+  it('closes a websocket that sends an oversized message and keeps serving', async () => {
+    const { socket, send } = await openSyncSocket()
+    const closed = new Promise<void>((resolve) => socket.addEventListener('close', () => resolve(), { once: true }))
+
+    send({ type: 'item_patch', padding: 'x'.repeat(2 * 1_048_576) })
+    await closed
+
+    const health = await fetch(`${baseUrl}/health`)
+    expect(health.status).toBe(200)
+  })
+
   it('creates items via PUT and enforces deterministic LWW tie-break conflicts', async () => {
     const listId = crypto.randomUUID()
     const createResponse = await fetch(`${baseUrl}/v1/lists/${listId}`, {

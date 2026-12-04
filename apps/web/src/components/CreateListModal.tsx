@@ -1,5 +1,5 @@
 import { memo, type FormEvent } from "react";
-import type { ListType } from "@golist/shared/domain/types";
+import { maxTextLength, type ListType } from "@golist/shared/domain/types";
 import ListTypeToggle from "./ListTypeToggle";
 import Modal from "./Modal";
 import { useI18n } from "../i18n";
@@ -60,6 +60,7 @@ const CreateListModal = memo(function CreateListModal({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={t("modal.listName")}
+          maxLength={maxTextLength}
           autoFocus
         />
       </div>

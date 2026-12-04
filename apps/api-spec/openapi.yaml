@@ -165,6 +165,7 @@ components:
         name:
           type: string
           minLength: 1
+          maxLength: 500
         listType:
           $ref: "#/components/schemas/ListType"
           description: Omitted keeps the stored type (new lists default to `shopping`).
@@ -185,16 +186,20 @@ components:
         name:
           type: string
           minLength: 1
+          maxLength: 500
         iconName:
           type: string
           minLength: 1
+          maxLength: 500
           description: Optional item icon asset name. If omitted for creates or name changes, the server derives it from item name and language.
         quantityOrUnit:
           type: string
           minLength: 1
+          maxLength: 500
         category:
           type: string
           minLength: 1
+          maxLength: 500
           description: Item category id. If omitted for creates or name changes, the server derives it from item name and language.
         language:
           type: string
@@ -210,6 +215,7 @@ components:
         description:
           type: [string, 'null']
           minLength: 1
+          maxLength: 10000
           description: 'Omitted keeps the stored value, null clears it. Todo lists: free-text notes.'
         points:
           type: [integer, 'null']
@@ -227,10 +233,12 @@ components:
         assignedTo:
           type: [string, 'null']
           minLength: 1
+          maxLength: 500
           description: 'Omitted keeps the stored value, null clears it. Todo lists: free-text assignee.'
         recurrence:
           type: [string, 'null']
           minLength: 1
+          maxLength: 500
           description: 'Omitted keeps the stored value, null clears it. Todo lists: JSON-encoded recurrence rule `{"every":n,"unit":"day|week|month","weekday"?,"anchor":"from_due_date|from_completion"}`.'
     UpdatedItemsResponse:
       type: object
@@ -366,20 +374,25 @@ components:
         name:
           type: string
           minLength: 1
+          maxLength: 500
         iconName:
           type: string
           minLength: 1
+          maxLength: 500
         quantityOrUnit:
           type: string
           minLength: 1
+          maxLength: 500
         category:
           type: string
           minLength: 1
+          maxLength: 500
         deleted:
           type: boolean
         description:
           type: string
           minLength: 1
+          maxLength: 10000
           description: 'Todo lists: free-text notes.'
         points:
           type: integer
@@ -395,10 +408,12 @@ components:
         assignedTo:
           type: string
           minLength: 1
+          maxLength: 500
           description: 'Todo lists: free-text assignee.'
         recurrence:
           type: string
           minLength: 1
+          maxLength: 500
           description: 'Todo lists: JSON-encoded recurrence rule `{"every":n,"unit":"day|week|month","weekday"?,"anchor":"from_due_date|from_completion"}`.'
         createdAt:
           type: integer
@@ -467,6 +482,8 @@ components:
               format: uuid
             name:
               type: string
+              minLength: 1
+              maxLength: 500
             listType:
               $ref: "#/components/schemas/ListType"
               description: Omitted keeps the stored type.

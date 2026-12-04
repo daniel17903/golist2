@@ -1,3 +1,4 @@
+import { maxTextLength } from "@golist/shared/domain/types";
 import { memo, useEffect, useRef } from "react";
 import Modal from "./Modal";
 import { useI18n } from "../i18n";
@@ -78,6 +79,7 @@ const EditItemModal = memo(function EditItemModal({
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
           placeholder={t("common.name")}
+          maxLength={maxTextLength}
         />
       </div>
       <div className="modal__field">
@@ -88,6 +90,7 @@ const EditItemModal = memo(function EditItemModal({
           value={quantity}
           onChange={(event) => onQuantityChange(event.target.value)}
           placeholder={t("common.quantity")}
+          maxLength={maxTextLength}
         />
       </div>
     </Modal>

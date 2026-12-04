@@ -7,6 +7,7 @@ This document defines the list-scoped realtime sync protocol used by GoList web 
 - Endpoint: `GET /v1/ws`
 - Protocol: WebSocket
 - Authentication context: client sends `hello` with `deviceId` first.
+- Limits: frames over 1 MiB close the connection (code 1009). Item text fields and list names are capped at 500 characters and a todo `description` at 10,000 (`maxTextLength` / `maxDescriptionLength` in `packages/shared/src/domain/types.ts`); a longer value gets `invalid_message`.
 
 ## Message ordering
 

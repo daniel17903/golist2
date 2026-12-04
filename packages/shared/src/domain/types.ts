@@ -15,6 +15,12 @@ export const defaultListType: ListType = "shopping";
 /** Upper bound for todo `points` (validated by the API; well inside the Postgres INTEGER range). */
 export const maxTodoPoints = 1000;
 
+/** Upper bound for the free-text fields of items and list names (validated by the API; far above what the app's inputs produce). */
+export const maxTextLength = 500;
+
+/** Upper bound for a todo's `description` (validated by the API). */
+export const maxDescriptionLength = 10_000;
+
 export const isListType = (value: unknown): value is ListType => value === "shopping" || value === "todo";
 
 export type SharedList = {
