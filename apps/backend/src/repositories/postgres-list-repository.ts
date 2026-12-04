@@ -477,18 +477,6 @@ export class PostgresListRepository implements ListRepository {
     return itemsResult.rows.map(toItemRecord)
   }
 
-  async listItemsUpdatedAfter(listId: string, updatedAfter: string): Promise<ListItemRecord[]> {
-    const itemsResult = await query<ItemRow>(
-      `SELECT ${itemColumns}
-         FROM list_items
-        WHERE list_id = $1 AND updated_at > $2
-        ORDER BY updated_at ASC, id ASC`,
-      [listId, updatedAfter],
-    )
-
-    return itemsResult.rows.map(toItemRecord)
-  }
-
   async getListItem(listId: string, itemId: string): Promise<ListItemRecord | null> {
     const itemResult = await query<ItemRow>(
       `SELECT ${itemColumns}
