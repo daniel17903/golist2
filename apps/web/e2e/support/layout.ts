@@ -299,14 +299,28 @@ export const isInside = (inner: Box, outer: Box, tolerance = 0.75) =>
   inner.right <= outer.right + tolerance &&
   inner.bottom <= outer.bottom + tolerance;
 
+const nextFrames = (page: Page) =>
+  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
 // Waits until no CSS/Web animation (grid FLIP, pop-in, dialog transitions) is
-// running, so bounding boxes are final.
+// running, so bounding boxes are final. Animations start a frame or two after the
+// layout change that triggers them (resize, keyboard signal, new tiles), so the
+// check runs after two frames and again after two more frames.
 export const waitForAnimationsToFinish = async (page: Page) => {
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).length), {
-      message: "animations should finish",
-    })
-    .toBe(0);
+  for (let round = 0; round < 2; round += 1) {
+    await nextFrames(page);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity)
+                .length,
+          ),
+        { message: "animations should finish" },
+      )
+      .toBe(0);
+  }
 };
 
 export const documentOverflow = (page: Page) =>
