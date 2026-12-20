@@ -18,7 +18,8 @@
             pkgs.postgresql
           ];
 
-          # - A stable data directory for scripts/local-postgres.sh: its default lives
+          # - A stable parent directory for the clusters of scripts/local-postgres.sh (it
+          #   appends golist-pg-<port> on every call): its default lives
           #   under $TMPDIR, which every `nix develop` invocation sets to a fresh
           #   directory, so a later run could not find (or stop) the cluster an
           #   earlier one started and would fail on the busy port.
@@ -26,7 +27,7 @@
           #   Chromium (playwright.config.ts reads PLAYWRIGHT_CHROMIUM_EXECUTABLE).
           #   nixpkgs only ships Chromium for Linux.
           shellHook = ''
-            export GOLIST_PGDATA="''${GOLIST_PGDATA:-''${XDG_RUNTIME_DIR:-/tmp}/golist-pg-''${GOLIST_PGPORT:-55432}}"
+            export GOLIST_PGDATA_BASE="''${GOLIST_PGDATA_BASE:-''${XDG_RUNTIME_DIR:-/tmp}}"
           '' + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             export PLAYWRIGHT_CHROMIUM_EXECUTABLE="${pkgs.chromium}/bin/chromium"
           '';
