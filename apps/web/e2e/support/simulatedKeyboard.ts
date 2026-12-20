@@ -95,10 +95,3 @@ export const scrollableAreas = (root: Locator): Promise<string[]> =>
       })
       .map(describe);
   });
-
-// body/html must never scroll while a dialog is open.
-export const pageScroll = (page: Page) =>
-  page.evaluate(() => {
-    const el = document.scrollingElement ?? document.documentElement;
-    return { scrollY: window.scrollY, overflow: el.scrollHeight - el.clientHeight };
-  });

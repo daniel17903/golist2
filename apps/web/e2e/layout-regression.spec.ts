@@ -60,20 +60,25 @@ const setViewport = async (page: Page, viewport: ViewportCase) => {
   await waitForAnimationsToFinish(page);
 };
 
-// Registers one test that walks all viewports without a known issue plus one
-// `test.fail()` test per viewport with a known issue.
+// "regular": strict checks; a concern with a known issue is skipped for the viewports in `known`.
+// "known": runs only that concern, in a `test.fail()` test for one such viewport.
+type Phase = "regular" | "known";
+
+// Registers one test that walks all viewports (strict, minus the known concern) plus one
+// `test.fail()` test per viewport with a known issue that checks just that concern. The
+// looping tests are long, hence `test.slow()`.
 const viewportTests = (
   title: string,
   known: KnownIssues,
   prepare: (app: GoListApp) => Promise<void>,
-  check: (app: GoListApp, viewport: ViewportCase) => Promise<void>,
+  check: (app: GoListApp, viewport: ViewportCase, phase: Phase) => Promise<void>,
 ) => {
-  const healthy = viewportCases.filter((viewport) => !known[viewport.key]);
-  test(`${title} (${healthy.length === viewportCases.length ? "all viewports" : "all other viewports"})`, async ({ app }) => {
+  test(`${title} (all viewports)`, async ({ app }) => {
+    test.slow();
     await prepare(app);
-    for (const viewport of healthy) {
+    for (const viewport of viewportCases) {
       await setViewport(app.page, viewport);
-      await check(app, viewport);
+      await check(app, viewport, "regular");
     }
   });
   for (const viewport of viewportCases) {
@@ -81,12 +86,12 @@ const viewportTests = (
     if (!issue) {
       continue;
     }
-    test(`${title} @ ${viewport.key}`, async ({ app }) => {
+    test(`${title} @ ${viewport.key} [known issue #${issue.issue}]`, async ({ app }) => {
       // pre-existing, behoben im Redesign, Issue #${issue.issue}: ${issue.reason}
       test.fail(true, `pre-existing, fixed by the redesign, issue #${issue.issue}: ${issue.reason}`);
       await prepare(app);
       await setViewport(app.page, viewport);
-      await check(app, viewport);
+      await check(app, viewport, "known");
     });
   }
 };
@@ -152,6 +157,9 @@ const checkBaseline = (
   }
   const baseline = baselineFor(section, viewport.key);
   expect(baseline, `no ${section} baseline for ${viewport.key}; run UPDATE_TEXT_BASELINE=1`).toBeDefined();
+  for (const key of Object.keys(baseline ?? {})) {
+    expect.soft(measured[key], `[${viewport.key}] "${key}" from the baseline is no longer rendered`).toBeDefined();
+  }
   for (const [key, entry] of Object.entries(measured)) {
     const base = baseline?.[key];
     expect.soft(base, `[${viewport.key}] no baseline for "${key}"`).toBeDefined();
@@ -177,12 +185,14 @@ const toEntry = (name: PartMeasure, quantity: PartMeasure | null | undefined): B
 
 // Typography + geometry rules shared by the grid tiles and the suggestion tiles.
 // `minIcon` replaces the exact 56/64px rule for tiles whose icon size differs on purpose.
+// `squeeze` selects the "name box is tall enough for its lines" rule (issue #401): "only" runs just
+// that rule, "skip" runs everything else.
 const expectTileRules = async (
   page: Page,
   viewport: ViewportCase,
   rootSelector: string,
   label: string,
-  minIcon?: number,
+  { minIcon, squeeze = "include" }: { minIcon?: number; squeeze?: "include" | "only" | "skip" } = {},
 ) => {
   const tiles = await measureTiles(page, rootSelector);
   expect(tiles.length, `[${viewport.key}] ${label}: tiles rendered`).toBeGreaterThan(0);
@@ -191,8 +201,20 @@ const expectTileRules = async (
   for (const tile of tiles) {
     const { name, quantity, icon: img } = tile.parts;
     const where = `[${viewport.key}] ${label} "${name?.text}${quantity ? ` / ${quantity.text}` : ""}"`;
-    expect(name, `${where}: has a name`).not.toBeNull();
+    expect(name, `${where}: has a name`).toBeTruthy();
+    expect(img, `${where}: has an icon (.item-icon img)`).toBeTruthy();
     if (!name || !img) {
+      continue;
+    }
+    expect(name.totalChars, `${where}: name text is measurable`).toBe(name.text.replace(/\s/g, "").length);
+
+    // The name box must be tall enough for the lines it shows (not squeezed by siblings).
+    if (squeeze !== "skip") {
+      expect
+        .soft(name.boxLines, `${where}: name box height in lines`)
+        .toBeGreaterThanOrEqual(Math.min(name.totalLines, 2) - 0.1);
+    }
+    if (squeeze === "only") {
       continue;
     }
 
@@ -202,11 +224,6 @@ const expectTileRules = async (
     if (name.totalLines <= 2) {
       expect.soft(name.visibleChars, `${where}: name characters painted`).toBe(name.totalChars);
     }
-    // The name box must be tall enough for the lines it shows (not squeezed by siblings).
-    expect
-      .soft(name.boxLines, `${where}: name box height in lines`)
-      .toBeGreaterThanOrEqual(Math.min(name.totalLines, 2) - 0.1);
-
     if (quantity) {
       expect.soft(quantity.fontSize, `${where}: quantity font size`).toBe("13px");
       expect.soft(quantity.totalLines, `${where}: quantity is one line`).toBe(1);
@@ -261,7 +278,11 @@ const expectTileRules = async (
 // ---------- shopping list ----------
 
 test.describe("shopping list layout", () => {
-  viewportTests("no horizontal overflow", knownOverflow, prepareShopping, async (app, viewport) => {
+  viewportTests("no horizontal overflow", knownOverflow, prepareShopping, async (app, viewport, phase) => {
+    // The whole check is the known issue (#400) at the viewports that have one.
+    if ((phase === "regular") === Boolean(knownOverflow[viewport.key])) {
+      return;
+    }
     const overflow = await documentOverflow(app.page);
     const where = `[${viewport.key}]`;
     expect.soft(overflow.htmlScrollWidth, `${where} document scroll width`).toBeLessThanOrEqual(overflow.htmlClientWidth);
@@ -273,8 +294,12 @@ test.describe("shopping list layout", () => {
     expect.soft(leftmost, `${where} leftmost tile edge`).toBeGreaterThanOrEqual(-0.5);
   });
 
-  viewportTests("tile typography and geometry", knownTiles, prepareShopping, async (app, viewport) => {
-    await expectTileRules(app.page, viewport, "main.list-grid .item-card", "tile");
+  viewportTests("tile typography and geometry", knownTiles, prepareShopping, async (app, viewport, phase) => {
+    let squeeze: "include" | "only" | "skip" = knownTiles[viewport.key] ? "skip" : "include";
+    if (phase === "known") {
+      squeeze = "only";
+    }
+    await expectTileRules(app.page, viewport, "main.list-grid .item-card", "tile", { squeeze });
   });
 
   viewportTests("tiles show at least the text shown today", {}, prepareShopping, async (app, viewport) => {
@@ -327,7 +352,7 @@ test.describe("add dialog suggestion tiles", () => {
   viewportTests("suggestion tile typography and geometry", knownSuggestions, prepareSuggestions, async (app, viewport) => {
     // Suggestion icons are clamp(42px, 16vw, 60px) today (not the 56/64px of the list tiles); never smaller than that.
     const minIcon = Math.min(60, Math.max(42, viewport.width * 0.16));
-    const tiles = await expectTileRules(app.page, viewport, dialogTiles, "suggestion", minIcon);
+    const tiles = await expectTileRules(app.page, viewport, dialogTiles, "suggestion", { minIcon });
     expect(tiles).toHaveLength(suggestionNames.length);
   });
 

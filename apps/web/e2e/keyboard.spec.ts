@@ -13,7 +13,6 @@ import {
   closeKeyboard,
   keyboardInsetVar,
   openKeyboard,
-  pageScroll,
   scrollableAreas,
   visibleArea,
   type VisibleArea,
@@ -204,6 +203,24 @@ const expectInsetVar = async (page: Page, where: string, kb: KeyboardCase, offse
   expect.soft(await keyboardInsetVar(page), `${where}: --keyboard-inset`).toBe(`${Math.max(0, kb.height - offsetTop)}px`);
 };
 
+// The page behind a dialog must not scroll. The app's scroll container is `body`
+// (`position: fixed; overflow-y: scroll`), so wheel over the backdrop's right padding
+// (never covered by the dialog) and expect `body` and the window to stay put. The specs
+// seed enough items that the page is taller than the screen, otherwise this proves nothing.
+const expectPageLocked = async (page: Page, where: string) => {
+  const viewport = page.viewportSize();
+  await page.mouse.move((viewport?.width ?? 300) - 2, (viewport?.height ?? 600) / 2);
+  await page.mouse.wheel(0, 400);
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const scroll = await page.evaluate(() => ({
+    body: document.body.scrollTop,
+    bodyScrollable: document.body.scrollHeight > document.body.clientHeight,
+    window: window.scrollY,
+  }));
+  expect.soft(scroll.bodyScrollable, `${where}: test data makes the page taller than the screen`).toBe(true);
+  expect.soft(scroll.body + scroll.window, `${where}: page behind the dialog did not scroll (${JSON.stringify(scroll)})`).toBe(0);
+};
+
 const dialogPanel = (page: Page) => page.getByRole("dialog").locator("> *").first();
 
 // ---------- shopping list: add item ----------
@@ -213,7 +230,13 @@ const historyNames = Array.from({ length: 40 }, (_, index) => `Zutat Nummer ${in
 registerKeyboardTests(
   "add item dialog",
   // 40 earlier items -> the dialog suggests the 12 most recent (more than fit next to the keyboard).
-  (app) => seedItems(app, historyNames.map((name) => ({ name, deleted: true }))),
+  // Plus enough visible items that the page behind the dialog is taller than the screen,
+  // so a missing scroll lock would show.
+  (app) =>
+    seedItems(app, [
+      ...historyNames.map((name) => ({ name, deleted: true })),
+      ...Array.from({ length: 45 }, (_, index) => ({ name: `Vorrat ${index + 1}` })),
+    ]),
   async (app, kb, offsetTop, checks) => {
   const page = app.page;
   const where = `[${kb.viewport.key}, kb ${kb.height}, offsetTop ${offsetTop}]`;
@@ -247,8 +270,7 @@ registerKeyboardTests(
   }
   if (checks.enabled("one-scroller")) {
     expect.soft(await scrollableAreas(dialog), `${where}: exactly one scroll area in the dialog`).toHaveLength(1);
-    const scroll = await pageScroll(page);
-    expect.soft(scroll, `${where}: page behind the dialog does not scroll`).toEqual({ scrollY: 0, overflow: 0 });
+    await expectPageLocked(page, where);
   }
   if (checks.enabled("last-suggestion")) {
     const last = await reach(dialog.locator(".item-card").last());
@@ -284,6 +306,7 @@ registerKeyboardTests(
   async (app) => {
     await app.createList("Chores", { listType: "todo" });
     await seedItems(app, [
+      ...Array.from({ length: 30 }, (_, index) => ({ name: `Aufgabe ${index + 1}` })),
       {
         name: "Plan the weekly family meeting",
         dueDate: berlinMidnight(1),
@@ -305,14 +328,16 @@ registerKeyboardTests(
     const area = await visibleArea(page);
     const title = dialog.getByLabel("Title");
 
-    if (checks.enabled("title-visible")) {
+    if (checks.enabled("focus")) {
       await expectInsetVar(page, `${where} ${name}`, kb, offsetTop);
       await expect.soft(title, `${where} ${name}: title input focused`).toBeFocused();
+    }
+    if (checks.enabled("title-visible")) {
       expect.soft(insideVisibleArea(await rectOf(title), area), `${where} ${name}: title input inside visible area ${JSON.stringify(area)}`).toBe(true);
     }
     if (checks.enabled("one-scroller")) {
       expect.soft((await scrollableAreas(dialog)).length, `${where} ${name}: at most one scroll area`).toBeLessThanOrEqual(1);
-      expect.soft(await pageScroll(page), `${where} ${name}: page behind the dialog does not scroll`).toEqual({ scrollY: 0, overflow: 0 });
+      await expectPageLocked(page, `${where} ${name}`);
     }
     if (checks.enabled("fields-reachable")) {
       // One round trip: scroll every visible control into view in turn and record where it ends up.

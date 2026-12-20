@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import {
+  addCalendarDays,
+  berlinDateOf,
+  berlinMidnight as berlinMidnightOf,
+} from "@golist/shared/domain/berlin-time";
 import type { GoListApp } from "./goListApp";
 
 // Shared helpers of the design-agnostic layout / keyboard regression specs
@@ -117,19 +122,9 @@ export const seedItems = async (app: GoListApp, items: SeedItem[]) => {
   await app.reload();
 };
 
-// Berlin midnight of today + `offset` days (the app stores due dates that way).
-export const berlinMidnight = (offsetDays: number) => {
-  const [year, month, day] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" })
-    .format(new Date())
-    .split("-")
-    .map(Number);
-  const utcNoon = Date.UTC(year, month - 1, day + offsetDays, 12);
-  const berlinHourAtUtcNoon = Number(
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hour12: false }).format(utcNoon),
-  );
-  // utcNoon is 13:00 or 14:00 in Berlin; stepping back by that many hours lands on Berlin midnight.
-  return utcNoon - berlinHourAtUtcNoon * 3_600_000;
-};
+// Berlin midnight of today + `offsetDays` (the app stores due dates that way).
+export const berlinMidnight = (offsetDays: number) =>
+  berlinMidnightOf(addCalendarDays(berlinDateOf(Date.now()), offsetDays));
 
 export const weeklyRecurrence = JSON.stringify({ every: 1, unit: "week", anchor: "from_due_date" });
 
@@ -214,11 +209,11 @@ export const measureRoots = (
         const lineHeightPx = style.lineHeight === "normal" ? parseFloat(style.fontSize) * 1.2 : parseFloat(style.lineHeight);
         const box = el.getBoundingClientRect();
         const clip = clipRectOf(el);
-        const node = el.firstChild;
         const chars: { right: number; cy: number; visible: boolean }[] = [];
-        if (node && node.nodeType === Node.TEXT_NODE) {
+        const range = document.createRange();
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           const text = node.textContent ?? "";
-          const range = document.createRange();
           for (let i = 0; i < text.length; i += 1) {
             if (/\s/.test(text[i])) {
               continue;
@@ -308,7 +303,7 @@ export const isInside = (inner: Box, outer: Box, tolerance = 0.75) =>
 // running, so bounding boxes are final.
 export const waitForAnimationsToFinish = async (page: Page) => {
   await expect
-    .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length), {
+    .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).length), {
       message: "animations should finish",
     })
     .toBe(0);
