@@ -381,6 +381,17 @@ export class GoListApp {
     });
   }
 
+  /** The due-date group (section with an h3 heading) with exactly this heading text. */
+  todoGroup(heading: string): Locator {
+    return this.page.locator("main.todo-list section.todo-group").filter({
+      has: this.page.getByRole("heading", { level: 3, name: heading, exact: true }),
+    });
+  }
+
+  async todoGroupHeadings(): Promise<string[]> {
+    return this.page.locator("main.todo-list .todo-group__title").allTextContents();
+  }
+
   async todoTitles(): Promise<string[]> {
     return this.page.locator("main.todo-list .todo-item__title").allTextContents();
   }
