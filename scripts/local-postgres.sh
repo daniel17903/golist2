@@ -13,10 +13,16 @@ log() { echo "[local-postgres] $*" >&2; }
 
 port="${GOLIST_PGPORT:-55432}"
 # One cluster per port, so a changed GOLIST_PGPORT never reuses a cluster
-# that listens elsewhere. As root, Postgres runs as the `postgres` user, which
-# must be able to traverse every parent directory — a private $TMPDIR (mode
-# 0700, as in sandboxes) would break initdb, so root always uses /tmp.
-if [[ "$(id -u)" == "0" ]]; then
+# that listens elsewhere (the path is derived from the port on every call).
+# GOLIST_PGDATA names one explicit directory instead. GOLIST_PGDATA_BASE is the
+# parent of the per-port directories (the Nix dev shell sets it to a stable place,
+# because its $TMPDIR differs per `nix develop` run). As root, Postgres runs as
+# the `postgres` user, which must be able to traverse every parent directory — a
+# private $TMPDIR (mode 0700, as in sandboxes) would break initdb, so root
+# defaults to /tmp.
+if [[ -n "${GOLIST_PGDATA_BASE:-}" ]]; then
+  default_parent="$GOLIST_PGDATA_BASE"
+elif [[ "$(id -u)" == "0" ]]; then
   default_parent=/tmp
 else
   default_parent="${TMPDIR:-/tmp}"
