@@ -1,5 +1,5 @@
+import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { backendLogPath } from "./e2e/support/paths";
 
 // Brise visual comparison (App ↔ docs/design/brise/brise-reference.html).
 // On demand only — NOT part of CI. Run: npm run test:visual -w apps/web
@@ -9,6 +9,8 @@ const backendPort = Number(process.env.VISUAL_BACKEND_PORT ?? 3101);
 const webPort = Number(process.env.VISUAL_WEB_PORT ?? 4174);
 // e2e/support/backendApi.ts reads the backend port from this variable.
 process.env.E2E_BACKEND_PORT = String(backendPort);
+// Own log file so a parallel E2E run does not interleave with it.
+const visualBackendLogPath = resolve(import.meta.dirname, ".e2e-logs/backend-visual.log");
 const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
 export default defineConfig({
@@ -37,7 +39,7 @@ export default defineConfig({
       url: `http://127.0.0.1:${backendPort}/health`,
       reuseExistingServer: true,
       timeout: 60_000,
-      env: { E2E_BACKEND_PORT: String(backendPort), E2E_BACKEND_LOG: backendLogPath },
+      env: { E2E_BACKEND_PORT: String(backendPort), E2E_BACKEND_LOG: visualBackendLogPath },
     },
     {
       command: `npm run dev -- --host 127.0.0.1 --port ${webPort} --strictPort`,

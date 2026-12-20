@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { buildSeed } from "./data";
 import {
   caseId,
+  clearCaseResult,
   diffScreenshots,
   imagePath,
   measureApp,
@@ -74,9 +75,13 @@ for (const view of views) {
       const keyboard = view.keyboard ? keyboardHeight : 0;
 
       // Reference first: it cannot fail because of app state.
+      clearCaseResult(id);
       const referenceContext = await newVisualContext(browser, viewportId);
-      await shootReference(referenceContext, view.index, id, { keyboard });
-      await referenceContext.close();
+      try {
+        await shootReference(referenceContext, view.index, id, { keyboard });
+      } finally {
+        await referenceContext.close();
+      }
 
       const context = await newVisualContext(browser, viewportId, view.contextOptions);
       try {
@@ -94,6 +99,8 @@ for (const view of views) {
           // informative, and the report flags the case as "setup-failed".
           await shootApp(page, id);
           writeCaseResult({ ...base, status: "setup-failed", error: describeError(error) });
+          // The test still passes (the report lists it), but the run output flags it.
+          test.info().annotations.push({ type: "setup-failed", description: describeError(error) });
           return;
         }
 

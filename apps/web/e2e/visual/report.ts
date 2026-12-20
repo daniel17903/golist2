@@ -1,11 +1,13 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { dataDir, resultsDir, type CaseResult } from "./harness";
+import { caseId, dataDir, resultsDir, type CaseResult } from "./harness";
 import { views } from "./views";
 import { viewports } from "./viewports";
 
 // Builds test-results/visual/report.json and report.md from the per-case
 // result files (so partial re-runs update only the cases they ran).
+
+const knownIds = new Set(views.flatMap((view) => view.viewports.map((viewportId) => caseId(view.index, view.slug, viewportId))));
 
 const loadResults = (): CaseResult[] => {
   if (!existsSync(dataDir)) {
@@ -14,7 +16,8 @@ const loadResults = (): CaseResult[] => {
   return readdirSync(dataDir)
     .filter((file) => file.endsWith(".json"))
     .sort()
-    .map((file): CaseResult => JSON.parse(readFileSync(resolve(dataDir, file), "utf8")));
+    .map((file): CaseResult => JSON.parse(readFileSync(resolve(dataDir, file), "utf8")))
+    .filter((result) => knownIds.has(result.id));
 };
 
 const cell = (result: CaseResult | undefined) => {

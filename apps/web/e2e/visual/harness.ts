@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -411,14 +411,15 @@ export const measureApp = async (page: Page, keyboard = 0): Promise<Measurements
       const cards = [...modal.querySelectorAll(".item-card--dialog")];
       let lastCardReachable: boolean | null = null;
       if (cards.length > 0) {
+        const scrollPositions = scrollContainers.map((container) => container.scrollTop);
         for (const container of scrollContainers) {
           container.scrollTop = container.scrollHeight;
         }
         const last = cards[cards.length - 1]?.getBoundingClientRect();
         lastCardReachable = last ? last.top >= 0 && last.bottom <= visibleBottom + 1 : null;
-        for (const container of scrollContainers) {
-          container.scrollTop = 0;
-        }
+        scrollContainers.forEach((container, index) => {
+          container.scrollTop = scrollPositions[index] ?? 0;
+        });
       }
       dialog = {
         top: Math.round(modalRect.top),
@@ -457,4 +458,9 @@ export type CaseResult = {
 
 export const writeCaseResult = (result: CaseResult) => {
   writeFileEnsuringDir(resolve(dataDir, `${result.id}.json`), `${JSON.stringify(result, null, 2)}\n`);
+};
+
+// Drops the result of an earlier run, so a case that breaks halfway never keeps a stale diff in the report.
+export const clearCaseResult = (id: string) => {
+  rmSync(resolve(dataDir, `${id}.json`), { force: true });
 };
