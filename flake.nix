@@ -18,10 +18,16 @@
             pkgs.postgresql
           ];
 
-          # Playwright's own browser download does not run on NixOS; use the Nix
-          # Chromium (playwright.config.ts reads PLAYWRIGHT_CHROMIUM_EXECUTABLE).
-          # nixpkgs only ships Chromium for Linux.
-          shellHook = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+          # - A stable data directory for scripts/local-postgres.sh: its default lives
+          #   under $TMPDIR, which every `nix develop` invocation sets to a fresh
+          #   directory, so a later run could not find (or stop) the cluster an
+          #   earlier one started and would fail on the busy port.
+          # - Playwright's own browser download does not run on NixOS; use the Nix
+          #   Chromium (playwright.config.ts reads PLAYWRIGHT_CHROMIUM_EXECUTABLE).
+          #   nixpkgs only ships Chromium for Linux.
+          shellHook = ''
+            export GOLIST_PGDATA="''${GOLIST_PGDATA:-''${XDG_RUNTIME_DIR:-/tmp}/golist-pg-''${GOLIST_PGPORT:-55432}}"
+          '' + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             export PLAYWRIGHT_CHROMIUM_EXECUTABLE="${pkgs.chromium}/bin/chromium"
           '';
         };
