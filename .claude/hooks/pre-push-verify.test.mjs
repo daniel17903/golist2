@@ -4,7 +4,7 @@
 // `nix` is a stub that records its arguments and runs the command with the real Node.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -19,8 +19,9 @@ const bash = which("bash");
 const sh = which("sh");
 const tools = ["bash", "cat", "dirname", "mktemp", "rm", "tail", "mkdir", "sleep", "timeout", "env"];
 
-function setup({ withNix, withFlake = true, verify = "exit 0" }) {
+function setup(t, { withNix = false, withNode = false, withFlake = true, verify = "exit 0", classify = "" }) {
   const root = mkdtempSync(path.join(tmpdir(), "golist hook test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const bin = path.join(root, "bin");
   const project = path.join(root, "my project");
   mkdirSync(bin);
@@ -32,6 +33,12 @@ function setup({ withNix, withFlake = true, verify = "exit 0" }) {
     if (found) symlinkSync(found, path.join(bin, tool));
   }
   const log = path.join(root, "nix.log");
+  if (withNode) {
+    // The real Node, and an `npm` stub standing in for `npm run verify:changed`.
+    symlinkSync(process.execPath, path.join(bin, "node"));
+    writeFileSync(path.join(bin, "npm"), `#!${bash}\necho "npm $*" >> "${log}"\n${verify}\n`);
+    chmodSync(path.join(bin, "npm"), 0o755);
+  }
   if (withNix) {
     writeFileSync(
       path.join(bin, "nix"),
@@ -39,6 +46,7 @@ function setup({ withNix, withFlake = true, verify = "exit 0" }) {
 echo "$*" >> "${log}"
 [ "$1" = develop ] || exit 64
 shift 3 # develop <dir> -c
+${classify}
 if [ "$1" = node ]; then shift; [ -n "$STUB_CLASSIFIER_SILENT" ] && exit 0; exec "${process.execPath}" "$@"; fi
 ${verify}
 `,
@@ -59,41 +67,78 @@ function run(env, command, extraEnv = {}, hook = registered, description = "") {
 
 const nixCalls = (env) => (existsSync(env.log) ? readFileSync(env.log, "utf8").trim().split("\n") : []);
 
-test("the registered hook commands start bash explicitly and quote the project path", () => {
+test("the registered hook commands start bash explicitly and quote the project path", (t) => {
   for (const hook of [registered, sessionStart]) {
     assert.match(hook.command, /^bash "\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/[\w-]+\.sh"$/);
   }
   assert.ok(registered.timeout > 0);
 });
 
-test("the hook scripts use an env shebang (no /bin/bash on NixOS)", () => {
+test("the hook scripts use an env shebang (no /bin/bash on NixOS)", (t) => {
   for (const file of ["pre-push-verify.sh", "session-start.sh"]) {
     assert.equal(readFileSync(path.join(hooksDir, file), "utf8").split("\n")[0], "#!/usr/bin/env bash");
   }
 });
 
-test("registered command, path with spaces, no node and no nix: a push is blocked with a clear message", () => {
-  const result = run(setup({ withNix: false }), "git push");
+test("registered command, path with spaces, no node and no nix: a push is blocked with a clear message", (t) => {
+  const result = run(setup(t, { withNix: false }), "git push");
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /Push blocked/);
 });
 
-test("without node and nix, text patterns that look like a push are blocked, even with spaces and global options", () => {
-  const env = setup({ withNix: false });
-  for (const command of [
-    "git push -u origin b",
-    'git -C "/a b" push',
-    "git -C /a\\ b push",
-    "git -c user.name=x push",
-    'git commit -m "x" && git push',
-    "cd x; git push origin main",
-  ]) {
-    assert.equal(run(env, command).status, 2, command);
+// Pushes the real classifier (is-git-push.mjs) recognises, including quoted/escaped option values.
+const pushes = [
+  "git push",
+  "git push -u origin b",
+  'git -C "/a b" push',
+  "git -C /a\\ b push",
+  "git -c user.name=x push",
+  'git -c user.name="John Doe" push',
+  "git -c core.sshCommand='ssh -i /key' push",
+  'git -c http.extraHeader="Authorization: Bearer tok" push',
+  'git --git-dir="/tmp/my repo" push',
+  'git --work-tree="/tmp/my repo" push',
+  "git --git-dir=/a\\ b push",
+  'git -C /a/"b c" push',
+  'git -C "/a \\"b\\"" push',
+  'git commit -m "x" && git push',
+  "cd x; git push origin main",
+  "/usr/bin/git push origin main",
+  "git --no-pager push",
+  "(git push)",
+  "env X=1 git push",
+  "cat > a <<'EOF' && git push\nbody\nEOF",
+];
+
+test("stage 2 (no node, no nix): the structured pattern blocks every push of the matrix, even with spaces and quotes in option values", (t) => {
+  const env = setup(t, {});
+  for (const command of pushes) {
+    const result = run(env, command);
+    assert.equal(result.status, 2, `${command}: ${result.stderr}`);
   }
 });
 
-test("without node and nix, commands that are no push are not blocked (and never start nix)", () => {
-  const env = setup({ withNix: false });
+test("stage 1 (with nix): the broad prefilter never lets a push of the matrix through without classification", (t) => {
+  // verify fails, so exit 2 proves the classifier ran and said yes; the log proves it ran at all.
+  for (const command of pushes) {
+    const env = setup(t, { withNix: true, verify: "exit 1" });
+    const result = run(env, command);
+    assert.equal(result.status, 2, `${command}: ${result.stderr}`);
+    assert.match(nixCalls(env)[0], /is-git-push\.mjs$/, command);
+  }
+});
+
+test("stage 1 (with node on PATH): the matrix is classified by Node and verified", (t) => {
+  for (const command of pushes) {
+    const env = setup(t, { withNode: true, verify: "exit 1" });
+    const result = run(env, command);
+    assert.equal(result.status, 2, `${command}: ${result.stderr}`);
+    assert.match(readFileSync(env.log, "utf8"), /npm run --silent verify:changed/, command);
+  }
+});
+
+test("without node and nix, commands that are no push are not blocked (and never start nix)", (t) => {
+  const env = setup(t, { withNix: false });
   for (const command of [
     "git log --grep=push",
     "git log --oneline -5",
@@ -109,18 +154,18 @@ test("without node and nix, commands that are no push are not blocked (and never
   }
 });
 
-test("the description field is not searched for pushes", () => {
-  const result = run(setup({ withNix: false }), "git log --oneline", {}, registered, "show history before git push");
+test("the description field is not searched for pushes", (t) => {
+  const result = run(setup(t, { withNix: false }), "git log --oneline", {}, registered, "show history before git push");
   assert.equal(result.status, 0, result.stderr);
 });
 
-test("without node and without a flake.nix the push is blocked", () => {
-  const result = run(setup({ withNix: true, withFlake: false }), "git push");
+test("without node and without a flake.nix the push is blocked", (t) => {
+  const result = run(setup(t, { withNix: true, withFlake: false }), "git push");
   assert.equal(result.status, 2);
 });
 
-test("without node, a push is classified and verified through nix develop; passing verify lets it through", () => {
-  const env = setup({ withNix: true });
+test("without node, a push is classified and verified through nix develop; passing verify lets it through", (t) => {
+  const env = setup(t, { withNix: true });
   const result = run(env, "git push -u origin b");
   assert.equal(result.status, 0, result.stderr);
   const calls = nixCalls(env);
@@ -129,41 +174,68 @@ test("without node, a push is classified and verified through nix develop; passi
   assert.match(calls[1], new RegExp(`^develop ${env.project} -c npm run --silent verify:changed$`));
 });
 
-test("without node, a failing verify blocks the push", () => {
-  const result = run(setup({ withNix: true, verify: "exit 1" }), "git push");
+test("without node, a failing verify blocks the push", (t) => {
+  const result = run(setup(t, { withNix: true, verify: "exit 1" }), "git push");
   assert.equal(result.status, 2);
   assert.match(result.stderr, /verify:changed. failed/);
 });
 
-test("a verify that outlives the internal time limit blocks the push (a hook timeout would let it through)", () => {
+test("a verify that outlives the internal time limit blocks the push (a hook timeout would let it through)", (t) => {
   const started = Date.now();
-  const result = run(setup({ withNix: true, verify: "sleep 30" }), "git push", { PRE_PUSH_VERIFY_TIMEOUT: "1" });
+  const result = run(setup(t, { withNix: true, verify: "sleep 30" }), "git push", { PRE_PUSH_VERIFY_TIMEOUT: "1" });
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /timed out/);
   assert.ok(Date.now() - started < 15_000);
 });
 
-test("without node, a non-push mentioning push in quotes is classified by is-git-push.mjs through nix and passes", () => {
-  const env = setup({ withNix: true });
+test("without node, a non-push mentioning push in quotes is classified by is-git-push.mjs through nix and passes", (t) => {
+  const env = setup(t, { withNix: true });
   const result = run(env, 'git commit -m "fix before git push"');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(nixCalls(env).length, 1); // only the classification, no verify
 });
 
-test("a command without any push never starts nix", () => {
-  const env = setup({ withNix: true });
-  assert.equal(run(env, "git log --grep=push").status, 0);
+test("commands without the words git and push never start nix", (t) => {
+  const env = setup(t, { withNix: true });
+  for (const command of ["git log --oneline", "git status", "ls -la", "git pull", "echo push"]) {
+    assert.equal(run(env, command).status, 0, command);
+  }
   assert.equal(nixCalls(env).length, 0);
 });
 
-test("a delete-only push is classified as no push through nix", () => {
-  const env = setup({ withNix: true });
+test("with nix, `git log --grep=push` is classified (not a push) and passes", (t) => {
+  const env = setup(t, { withNix: true });
+  assert.equal(run(env, "git log --grep=push").status, 0);
+  assert.equal(nixCalls(env).length, 1);
+});
+
+test("a delete-only push is classified as no push through nix", (t) => {
+  const env = setup(t, { withNix: true });
   assert.equal(run(env, "git push origin --delete old").status, 0);
   assert.equal(nixCalls(env).length, 1);
 });
 
-test("a classifier that prints nothing is no reason to let a push through", () => {
-  const result = run(setup({ withNix: true }), "git push", { STUB_CLASSIFIER_SILENT: "1" });
+test("a classifier that prints nothing is no reason to let a push through", (t) => {
+  const result = run(setup(t, { withNix: true }), "git push", { STUB_CLASSIFIER_SILENT: "1" });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /gave no answer/);
+});
+
+test("a classification that hangs (cold Nix) is cut off by the shared time budget and blocks the push", (t) => {
+  const started = Date.now();
+  const env = setup(t, { withNix: true, classify: '[ "$1" = node ] && sleep 30' });
+  const result = run(env, "git push", { PRE_PUSH_VERIFY_TIMEOUT: "1" });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /classifying the command.*timed out/);
+  assert.ok(Date.now() - started < 10_000, `took ${Date.now() - started} ms`);
+});
+
+test("classification and verification share one budget", (t) => {
+  // Classification takes ~2 s of a 3 s budget; verify then hangs and must be cut after ~1 s, not 3 s.
+  const env = setup(t, { withNix: true, classify: '[ "$1" = node ] && sleep 2', verify: "sleep 30" });
+  const started = Date.now();
+  const result = run(env, "git push", { PRE_PUSH_VERIFY_TIMEOUT: "3" });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /verify:changed. did not finish/);
+  assert.ok(Date.now() - started < 4800, `took ${Date.now() - started} ms`);
 });

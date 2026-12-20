@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 // (quoted words were already reduced to `""` by stripNonCommandText).
 const word = String.raw`(?:\\.|[^\s\\])+`;
 const pushPattern = new RegExp(
-  String.raw`(?:^|[\s;&|(/])git(?:[ \t]+(?:-C[ \t]+${word}|-c[ \t]+${word}|--?[\w-]+(?:=\S+)?))*[ \t]+push\b([^;&|\n)]*)`,
+  String.raw`(?:^|[\s;&|(/])git(?:[ \t]+(?:-C[ \t]+${word}|-c[ \t]+${word}|--?[\w-]+(?:=${word})?))*[ \t]+push\b([^;&|\n)]*)`,
   "g",
 );
 

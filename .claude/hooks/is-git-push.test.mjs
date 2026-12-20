@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, symlinkSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -15,6 +15,14 @@ const pushes = [
   "git -C /a\\ b push",
   "git -C /a\\ b\\ c -c user.name=x push -u origin b",
   "git -c core.x=a\\ b push",
+  "git --git-dir=/a\\ b push",
+  'git --git-dir="/tmp/my repo" push',
+  'git --work-tree="/tmp/my repo" push',
+  'git -c user.name="John Doe" push',
+  "git -c core.sshCommand='ssh -i /key' push",
+  'git -c http.extraHeader="Authorization: Bearer tok" push',
+  'git -C /a/"b c" push',
+  'git -C "/a \\"b\\"" push',
   'git commit -m "x" && git push -u origin b',
   "/usr/bin/git push origin main",
   "git push origin --delete old && git push -u origin new",
@@ -46,8 +54,9 @@ for (const command of notPushes) {
   test(`not a push: ${JSON.stringify(command)}`, () => assert.equal(isGitPush(command), false));
 }
 
-test("the CLI also answers when started through a symlinked path", () => {
+test("the CLI also answers when started through a symlinked path", (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), "golist-link-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const link = path.join(dir, "link.mjs");
   symlinkSync(fileURLToPath(new URL("./is-git-push.mjs", import.meta.url)), link);
   const run = (command) =>
