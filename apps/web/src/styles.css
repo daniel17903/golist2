@@ -286,6 +286,17 @@ body {
   justify-content: center;
 }
 
+/* Category heading: a full-width item of .list-grid, followed by its cards. */
+.category-heading {
+  grid-column: 1 / -1;
+  margin: 18px 6px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  line-height: 1.2;
+  color: #fff;
+}
+
 .item-card {
   background: rgba(2, 68, 97, 0.58);
   border: none;
