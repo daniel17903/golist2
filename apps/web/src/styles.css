@@ -1398,9 +1398,39 @@ body {
 .todo-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   margin-top: 16px;
   padding: 0;
+}
+
+/* Due-date groups: heading + rows (the rows keep the base look in .todo-item below). */
+.todo-group__title {
+  margin: 18px 6px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  color: #fff;
+}
+
+.todo-group:first-child .todo-group__title {
+  margin-top: 4px;
+}
+
+.todo-group--overdue .todo-group__title {
+  color: var(--late, #ffb7b2);
+}
+
+.todo-group--today .todo-group__title {
+  color: var(--aqua, #b0fdff);
+}
+
+.todo-group--tomorrow .todo-group__title {
+  color: var(--yellow, #f9fe92);
+}
+
+.todo-group__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .todo-list__empty {
@@ -1486,35 +1516,29 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .todo-item__title {
-  font-size: 16px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .todo-item__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.todo-item__due-date,
-.todo-item__assigned-to,
-.todo-item__recurrence {
+  margin-top: 4px;
   font-size: 12px;
-  font-weight: 500;
-  color: rgba(243, 248, 246, 0.8);
-  display: inline-flex;
-  align-items: center;
+  font-weight: 400;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+  overflow-wrap: anywhere;
 }
 
-.todo-item__due-date--overdue {
-  color: #ffb4a8;
+.todo-item__points {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green, #d5feb5);
+  white-space: nowrap;
 }
 
 /* ── Todo stats (ported from DoList) ── */

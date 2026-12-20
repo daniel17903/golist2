@@ -1,13 +1,19 @@
-import { memo, useCallback, type MouseEvent, type MutableRefObject } from "react";
+import { Fragment, memo, useCallback, useMemo, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import type { Item } from "@golist/shared/domain/types";
-import { formatDueDate, isOverdue } from "../domain/dueDate";
+import { formatDueDate } from "../domain/dueDate";
+import { parseRecurrence } from "../domain/recurrence";
+import { describeRecurrence } from "../domain/recurrenceLabel";
+import { groupShowsDueDate, groupTodos } from "../domain/todoGroups";
 import { useI18n } from "../i18n";
 
 // Row view of a todo-type list (ported from DoList). Shares the press,
 // long-press, exit-animation and pull-to-refresh plumbing with ItemGrid.
+// Rows are grouped under due-date headings (domain/todoGroups.ts).
 
 type TodoRowProps = {
   item: Item;
+  /** Whether the meta line starts with the due date (only the overdue and later groups show it). */
+  showDate: boolean;
   isExiting: boolean;
   onExitComplete: (itemId: string) => void;
   isPressing: boolean;
@@ -19,6 +25,7 @@ type TodoRowProps = {
 
 const TodoRow = memo(function TodoRow({
   item,
+  showDate,
   isExiting,
   onExitComplete,
   isPressing,
@@ -28,6 +35,33 @@ const TodoRow = memo(function TodoRow({
   onClick,
 }: TodoRowProps) {
   const { locale, t } = useI18n();
+
+  // Meta line: "date · person · ↻ repeat"; parts that are not set are left out.
+  const metaParts: { key: string; node: ReactNode }[] = [];
+  if (showDate && item.dueDate !== undefined) {
+    metaParts.push({
+      key: "due",
+      node: <span className="todo-item__due-date">{formatDueDate(item.dueDate, locale, t)}</span>,
+    });
+  }
+  if (item.assignedTo) {
+    metaParts.push({ key: "assignee", node: <span className="todo-item__assigned-to">{item.assignedTo}</span> });
+  }
+  if (item.recurrence) {
+    const rule = parseRecurrence(item.recurrence);
+    const description = rule ? describeRecurrence(rule, t) : "";
+    metaParts.push({
+      key: "recurrence",
+      node: (
+        <span
+          className="todo-item__recurrence"
+          aria-label={description ? `${t("todo.recurring")}: ${description}` : t("todo.recurring")}
+        >
+          <span aria-hidden="true">{description ? `↻ ${description}` : "↻"}</span>
+        </span>
+      ),
+    });
+  }
 
   return (
     <button
@@ -52,25 +86,25 @@ const TodoRow = memo(function TodoRow({
       </span>
       <span className="todo-item__content">
         <span className="todo-item__title">{item.name}</span>
-        <span className="todo-item__meta">
-          {item.dueDate !== undefined ? (
-            <span className={`todo-item__due-date${isOverdue(item.dueDate) ? " todo-item__due-date--overdue" : ""}`}>
-              {formatDueDate(item.dueDate, locale, t)}
-            </span>
-          ) : null}
-          {item.assignedTo ? <span className="todo-item__assigned-to">{item.assignedTo}</span> : null}
-          {item.recurrence ? (
-            <span className="todo-item__recurrence" aria-label={t("todo.recurring")}>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 1l4 4-4 4" />
-                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                <path d="M7 23l-4-4 4-4" />
-                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-              </svg>
-            </span>
-          ) : null}
-        </span>
+        {metaParts.length > 0 ? (
+          <span className="todo-item__meta">
+            {metaParts.map((part, index) => (
+              <Fragment key={part.key}>
+                {index > 0 ? (
+                  <>
+                    {" "}
+                    <span aria-hidden="true">·</span>{" "}
+                  </>
+                ) : null}
+                {part.node}
+              </Fragment>
+            ))}
+          </span>
+        ) : null}
       </span>
+      {item.points !== undefined ? (
+        <span className="todo-item__points">{t("todo.pointsShort", { count: item.points })}</span>
+      ) : null}
     </button>
   );
 });
@@ -120,21 +154,38 @@ const TodoList = memo(function TodoList({
     [longPressTriggeredRef, suppressItemPressRef, onActivate],
   );
 
+  // Regrouped when the items change; "today" is read at that moment.
+  const groups = useMemo(() => groupTodos(items), [items]);
+
   return (
     <main className="todo-list" aria-label={t("todo.listLabel")}>
       {items.length === 0 ? <p className="todo-list__empty">{t("todo.empty")}</p> : null}
-      {items.map((item) => (
-        <TodoRow
-          key={item.id}
-          item={item}
-          isExiting={exitingItemIds.has(item.id)}
-          onExitComplete={onExitComplete}
-          isPressing={pressedItemId === item.id}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onClick={handleItemClick}
-        />
+      {groups.map((group) => (
+        <section
+          key={group.id}
+          className={`todo-group todo-group--${group.id}`}
+          aria-labelledby={`todo-group-${group.id}`}
+        >
+          <h3 id={`todo-group-${group.id}`} className="todo-group__title">
+            {t(`todo.group.${group.id}`)}
+          </h3>
+          <div className="todo-group__rows">
+            {group.items.map((item) => (
+              <TodoRow
+                key={item.id}
+                item={item}
+                showDate={groupShowsDueDate(group.id)}
+                isExiting={exitingItemIds.has(item.id)}
+                onExitComplete={onExitComplete}
+                isPressing={pressedItemId === item.id}
+                onPointerDown={onPointerDown}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerCancel}
+                onClick={handleItemClick}
+              />
+            ))}
+          </div>
+        </section>
       ))}
     </main>
   );
