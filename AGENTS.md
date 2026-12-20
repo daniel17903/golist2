@@ -13,8 +13,10 @@
 - `packages/shared/` contains shared domain code that can be reused by web and backend (types, sync hashing, item
   category mapping, Berlin time, recurrence).
 - `apps/web/sim/` is the in-process multi-device sync simulation (real web store + sync client against the real backend); see `apps/web/sim/README.md`.
+- `flake.nix` + `flake.lock` (repo root) define the Nix dev shell (Node 24, PostgreSQL, and on Linux the Chromium Playwright
+  uses); see Quickstart.
 - `scripts/` holds repo tooling: `agent-setup.sh` (container setup, also run by the Claude Code SessionStart hook in `.claude/`), `playwright-chromium.sh` (finds a usable Chromium when the pinned Playwright's build is missing), `local-postgres.sh` (throwaway local database), `verify.mjs` (runs the right checks).
-- `.claude/hooks/` holds Claude Code hooks: `session-start.sh` (runs `agent-setup.sh` in cloud sessions) and `pre-push-verify.sh` (a PreToolUse hook that blocks `git push` until `npm run verify:changed` passes; it sets `PLAYWRIGHT_CHROMIUM_EXECUTABLE` itself via `scripts/playwright-chromium.sh`, since hooks don't inherit the session env; push detection in `is-git-push.mjs`, tested by `node --test .claude/hooks/is-git-push.test.mjs`). It is registered in `.claude/settings.json`, which also allowlists the routine check commands.
+- `.claude/hooks/` holds Claude Code hooks: `session-start.sh` (runs `agent-setup.sh` in cloud sessions) and `pre-push-verify.sh` (a PreToolUse hook that blocks `git push` until `npm run verify:changed` passes; it sets `PLAYWRIGHT_CHROMIUM_EXECUTABLE` itself via `scripts/playwright-chromium.sh`, since hooks don't inherit the session env; when `node` is not on the hook's PATH it runs its Node calls through `nix develop` (flake.nix), and blocks the push when neither Node nor Nix is available; push detection in `is-git-push.mjs`; tests: `node --test .claude/hooks/is-git-push.test.mjs .claude/hooks/pre-push-verify.test.mjs`). It is registered in `.claude/settings.json`, which also allowlists the routine check commands.
 - Root `package.json` is a workspace manifest; run workspace commands with `-w apps/web` or `-w apps/backend`, or use root aliases like `npm run dev:web` and `npm run dev:backend`.
 
 ## Project snapshot (web app)
@@ -33,8 +35,15 @@
 - Requires Node `>= 24.22.1` (see `engines` in the root `package.json`): the first Node 24 release with the fix for
   CVE-2026-111497 (Broccoli2Shell, Brotli decoder RCE). CI workflows and Dockerfiles pin an exact patched version;
   bump them together when a newer Node security release lands.
+- **Nix (NixOS or any machine with Nix + flakes):** `nix develop` opens a shell with everything the repo needs: Node 24
+  (satisfies `engines`; nixpkgs is pinned in `flake.lock`), PostgreSQL (`scripts/local-postgres.sh`, repository tests,
+  `E2E_BACKEND=postgres`) and, on Linux, the Nix Chromium exported as `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (Playwright's own
+  browser download does not run on NixOS; `playwright.config.ts` reads the variable). Run single commands without
+  entering the shell: `nix develop -c npm run verify`, `nix develop -c npm run test:e2e -w apps/web`. With direnv, `use flake`
+  in an untracked `.envrc` does the same. Update the pin with `nix flake update`; keep `flake.nix` and `flake.lock`
+  committed. Missing tools go into the flake's `packages`, never into a global install.
 - Fresh (agent) container: `scripts/agent-setup.sh` installs deps and sets up the Playwright browser (prints `export` lines to eval when not run from the SessionStart hook).
-- `npm install`
+- `npm install` (in the Nix shell: `nix develop -c npm ci`)
 - `npm run dev:web` (runs web app dev server from root, default http://localhost:5173)
 - Direct web command equivalent: `npm run dev -w apps/web`
 - Root aliases exist for all common web/backend scripts: `lint:web`, `typecheck:web`, `test:web`, `test:e2e:web`, `build:web` and the `:backend` equivalents.
@@ -246,7 +255,7 @@ background in `docs/frontend-performance-plan.md`. Checklist for every change in
 - **Descriptive PR titles.** The title is a short sentence describing the change ("Broadcast REST list renames to
   WebSocket subscribers"), never the branch name (#324 was titled "Claude/api category icon defaults mtnba0").
 - Fill in `.github/pull_request_template.md` (Summary / Changes / Tests / Follow-up issues).
-- `npm run verify:changed` must pass before every push. In Claude Code, `.claude/hooks/pre-push-verify.sh` runs it
+- `npm run verify:changed` must pass before every push (on NixOS: `nix develop -c npm run verify:changed`). In Claude Code, `.claude/hooks/pre-push-verify.sh` runs it
   automatically and blocks the push on failure; other agents must run it themselves.
 
 ## Documentation maintenance
