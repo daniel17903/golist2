@@ -38,7 +38,9 @@
   bump them together when a newer Node security release lands.
 - **Nix (NixOS or any machine with Nix + flakes):** `nix develop` opens a shell with everything the repo needs: Node 24
   (satisfies `engines`; nixpkgs is pinned in `flake.lock`), PostgreSQL (`scripts/local-postgres.sh`, repository tests,
-  `E2E_BACKEND=postgres`) and, on Linux, the Nix Chromium exported as `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (Playwright's own
+  `E2E_BACKEND=postgres`; the shell sets `GOLIST_PGDATA_BASE` to a stable directory and the script appends
+  `golist-pg-<port>` on every call, so a changed `GOLIST_PGPORT` addresses its own cluster; an explicit `GOLIST_PGDATA`
+  still wins) and, on Linux, the Nix Chromium exported as `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (Playwright's own
   browser download does not run on NixOS; `playwright.config.ts` reads the variable). Run single commands without
   entering the shell: `nix develop -c npm run verify`, `nix develop -c npm run test:e2e -w apps/web`. With direnv, `use flake`
   in an untracked `.envrc` does the same. Update the pin with `nix flake update`; keep `flake.nix` and `flake.lock`
