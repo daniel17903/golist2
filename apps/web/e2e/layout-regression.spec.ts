@@ -45,13 +45,9 @@ import { baselineFor, recordBaseline, updatingBaseline, type BaselineEntry } fro
 type KnownIssue = { issue: number; reason: string };
 type KnownIssues = Partial<Record<string, KnownIssue>>;
 
-const knownOverflow: KnownIssues = {
-  "320x568": { issue: 400, reason: "the 3-column item grid needs 352px, the third column is cut off" },
-};
-const knownTiles: KnownIssues = {
-  "320x568": { issue: 401, reason: "110px tiles squeeze the name box (icon + 2-line name + quantity do not fit)" },
-  "360x780": { issue: 401, reason: "110px tiles squeeze the name box (icon + 2-line name + quantity do not fit)" },
-};
+// Fixed by the Brise main view: #400 (grid overflow at 320px) and #401 (110px tiles squeezing the name).
+const knownOverflow: KnownIssues = {};
+const knownTiles: KnownIssues = {};
 const knownSuggestions: KnownIssues = {};
 const knownTodo: KnownIssues = {};
 
@@ -432,10 +428,10 @@ test.describe("todo list layout", () => {
     expect.soft(overflow.htmlScrollWidth, `${where} document scroll width`).toBeLessThanOrEqual(overflow.htmlClientWidth);
     expect.soft(overflow.bodyScrollWidth, `${where} body scroll width`).toBeLessThanOrEqual(overflow.innerWidth);
 
-    const rows = await measureRoots(app.page, "main.todo-list .todo-item", rowParts);
+    const rows = await measureRoots(app.page, "main .todo-item", rowParts);
     expect(rows).toHaveLength(todoCases.length);
     const rowOverflow = await app.page.evaluate(() =>
-      Array.from(document.querySelectorAll("main.todo-list .todo-item")).map((el) => el.scrollWidth - el.clientWidth),
+      Array.from(document.querySelectorAll("main .todo-item")).map((el) => el.scrollWidth - el.clientWidth),
     );
     const measured: Record<string, BaselineEntry> = {};
 
