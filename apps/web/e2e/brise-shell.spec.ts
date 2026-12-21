@@ -146,23 +146,71 @@ test.describe("Brise main view", () => {
 
   test("a 320px phone shows three tiles per row and does not scroll sideways", async ({ app }) => {
     await app.page.setViewportSize({ width: 320, height: 568 });
-    for (const name of ["Apples", "Bread", "Cheese", "Dates"]) {
+    // One category, so the four tiles share rows (each category starts a new row).
+    for (const name of ["Apples", "Bananas", "Pears", "Grapes"]) {
       await app.addItem(name);
     }
     // Layout boxes (offset*), so a running pop-in animation cannot skew the numbers.
     const layout = await app.page.evaluate(() => {
       const tiles = [...document.querySelectorAll<HTMLElement>("main.list-grid .item-card")];
+      const grid = document.querySelector<HTMLElement>("main.list-grid")!;
       return {
         scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         rightmost: Math.max(...tiles.map((tile) => tile.offsetLeft + tile.offsetWidth)),
         firstRowTiles: tiles.filter((tile) => tile.offsetTop === tiles[0].offsetTop).length,
-        gridGap: getComputedStyle(document.querySelector("main.list-grid")!).columnGap,
+        gridGap: getComputedStyle(grid).columnGap,
+        sidePadding: getComputedStyle(grid).paddingLeft,
+        tilePadding: getComputedStyle(tiles[0]).paddingLeft,
       };
     });
     expect(layout.scrollWidth).toBeLessThanOrEqual(320);
-    expect(layout.rightmost).toBeLessThanOrEqual(320 - 10 + 0.5);
+    // Below 360px the margin and gap shrink to 4px to give the text more room (issue #419).
+    expect(layout.rightmost).toBeLessThanOrEqual(320 - 4 + 0.5);
     expect(layout.firstRowTiles).toBe(3);
-    expect(layout.gridGap).toBe("7px");
+    expect(layout.gridGap).toBe("4px");
+    expect(layout.sidePadding).toBe("4px");
+    expect(layout.tilePadding).toBe("0px");
+  });
+
+  test("category headings keep 18px above and 8px below at every gap size", async ({ app }) => {
+    for (const name of ["Apples", "Bananas", "Pears", "Grapes", "Milk", "Bread"]) {
+      await app.addItem(name);
+    }
+    for (const width of [320, 390, 430]) {
+      await app.page.setViewportSize({ width, height: 800 });
+      await expect(app.categoryHeadings).toHaveCount(3);
+      const spacing = await app.page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>("main.list-grid")!;
+        const children = [...grid.children] as HTMLElement[];
+        const headings = children.filter((child) => child.classList.contains("category-heading"));
+        const bottom = (element: HTMLElement) => element.offsetTop + element.offsetHeight;
+        return headings.map((heading) => {
+          const index = children.indexOf(heading);
+          const previous = children[index - 1];
+          const next = children[index + 1];
+          return {
+            aboveGrid: previous ? null : heading.offsetTop,
+            above: previous ? heading.offsetTop - Math.max(...children.slice(0, index).map(bottom)) : null,
+            below: next.offsetTop - bottom(heading),
+          };
+        });
+      });
+      // offset* values are rounded to whole pixels, so allow 1px.
+      expect(spacing[0].aboveGrid, `[${width}] first heading sits 18px below the header`).toBe(18);
+      expect(Math.abs(spacing[0].below - 8), `[${width}] first heading, space below`).toBeLessThanOrEqual(1);
+      for (const heading of spacing.slice(1)) {
+        expect(Math.abs((heading.above ?? 0) - 18), `[${width}] space above`).toBeLessThanOrEqual(1);
+        expect(Math.abs(heading.below - 8), `[${width}] space below`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test("the todo meta line is white like the reference", async ({ app }) => {
+    await app.setActiveListType("todo");
+    await app.addTodo({ title: "Mop floor", assignedTo: "Sam" });
+    const meta = app.todoRow("Mop floor").locator(".todo-item__meta");
+    await expect(meta).toHaveText("Sam");
+    expect(await meta.evaluate((element) => getComputedStyle(element).color)).toBe(rgb("#ffffff"));
   });
 });
 

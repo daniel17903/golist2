@@ -318,10 +318,11 @@ export class GoListApp {
     return this.page.locator("main.list-grid .category-heading");
   }
 
-  // The grid in document order: headings as "# Title", cards as their name.
+  // The grid in document order: headings as "# Title", cards as their name
+  // (the "All done!" state of an empty list is not part of the layout).
   async listLayout(): Promise<string[]> {
     return this.page.locator("main.list-grid").evaluate((grid) =>
-      [...grid.children].map((child) =>
+      [...grid.children].filter((child) => !child.classList.contains("empty-state")).map((child) =>
         child.classList.contains("category-heading")
           ? `# ${child.textContent}`
           : (child.querySelector(".item-name")?.textContent ?? ""),
