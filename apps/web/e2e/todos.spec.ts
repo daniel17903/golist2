@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import type { GoListApp } from "./support/goListApp";
 import { shareAcross } from "./support/multiDevice";
 
 // `yyyy-mm-dd` of today + `offset` days in Europe/Berlin, the time zone the
@@ -20,11 +21,15 @@ test.describe("todo lists", () => {
     await app.addTodo({ title: "Take out trash", dueDate: dayInput(1), assignedTo: "Alex", points: 3, description: "Both bins" });
     await app.addTodo({ title: "Water plants" });
 
-    const trash = app.todoRow("Take out trash");
-    await expect(trash.locator(".todo-item__due-date")).toHaveText("Tomorrow");
+    // The "Tomorrow" heading says the date, so the row itself shows none.
+    const trash = app.todoGroup("Tomorrow").locator(".todo-item", { hasText: "Take out trash" });
+    await expect(trash).toHaveCount(1);
+    await expect(trash.locator(".todo-item__due-date")).toHaveCount(0);
     await expect(trash.locator(".todo-item__assigned-to")).toHaveText("Alex");
+    await expect(trash.locator(".todo-item__points")).toHaveText("3 pts");
     // Todos with a due date come first.
     expect(await app.todoTitles()).toEqual(["Take out trash", "Water plants"]);
+    expect(await app.todoGroupHeadings()).toEqual(["Tomorrow", "No due date"]);
     await expect(app.itemCards).toHaveCount(0);
 
     const deviceId = await app.deviceId();
@@ -66,16 +71,57 @@ test.describe("todo lists", () => {
   test("completing a recurring todo creates its next occurrence; undo removes it again", async ({ app }) => {
     await app.createList("Chores", { listType: "todo" });
     await app.addTodo({ title: "Mop floor", dueDate: dayInput(0), repeatEveryWeek: true });
-    await expect(app.todoRow("Mop floor").locator(".todo-item__recurrence")).toBeVisible();
+    await expect(app.todoGroup("Today").locator(".todo-item__recurrence")).toHaveText("↻ Every week");
+    await expect(app.todoRow("Mop floor").locator(".todo-item__recurrence")).toHaveAccessibleName("Recurring: Every week");
 
     await app.todoRow("Mop floor").click();
-    // The completed instance slides out, the next one (due in a week) stays.
+    // The completed instance slides out, the next one (due in a week) stays in "Later", with its date.
     await expect(app.todoRows).toHaveCount(1);
-    await expect(app.todoRow("Mop floor").locator(".todo-item__due-date")).not.toHaveText("Today");
+    await expect(app.todoGroup("Today")).toHaveCount(0);
+    await expect(app.todoGroup("Later").locator(".todo-item__due-date")).toHaveText(/^[A-Z][a-z]{2} \d{1,2}$/);
 
     await app.undoToast('"Mop floor" completed.').getByRole("button", { name: "Undo" }).click();
     await expect(app.todoRows).toHaveCount(1);
-    await expect(app.todoRow("Mop floor").locator(".todo-item__due-date")).toHaveText("Today");
+    await expect(app.todoGroup("Later")).toHaveCount(0);
+    await expect(app.todoGroup("Today").locator(".todo-item", { hasText: "Mop floor" })).toHaveCount(1);
+    await expect(app.todoRow("Mop floor").locator(".todo-item__due-date")).toHaveCount(0);
+  });
+
+  test("the exit animation of a tall (wrapped) todo starts at the row's full height", async ({ app }) => {
+    await app.createList("Chores", { listType: "todo" });
+    const title = "Wash the very long list of dishes after the big family dinner on Sunday evening please";
+    await app.addTodo({ title, assignedTo: "Alex", points: 3 });
+    const row = app.todoRow(title);
+    const height = (await row.boundingBox())?.height ?? 0;
+    // Three wrapped title lines plus the meta line: clearly taller than the old 80px start value.
+    expect(height).toBeGreaterThan(100);
+
+    await app.page.evaluate(() => {
+      document.addEventListener(
+        "animationstart",
+        (event) => {
+          const target = event.target;
+          if (target instanceof HTMLElement && target.classList.contains("todo-item")) {
+            Reflect.set(window, "__todoExitStart", {
+              measured: target.style.getPropertyValue("--todo-exit-height"),
+              maxHeight: getComputedStyle(target).maxHeight,
+              height: target.getBoundingClientRect().height,
+            });
+          }
+        },
+        { once: true },
+      );
+    });
+    await row.click();
+    await expect(row).toHaveCount(0);
+
+    const start = await app.page.evaluate(() => Reflect.get(window, "__todoExitStart"));
+    // The measured start height is exactly the row's height ...
+    expect(parseFloat(start.measured)).toBeCloseTo(height, 0);
+    // ... and the first frame is not clamped (the old fixed 80px start): `animationstart` may
+    // already be a few percent into the 220 ms animation on a busy machine, hence the tolerance.
+    expect(parseFloat(start.maxHeight)).toBeGreaterThan(height * 0.9);
+    expect(start.height).toBeGreaterThan(height * 0.9);
   });
 
   test("todos can be completed and the list type switched with the keyboard", async ({ app }) => {
@@ -181,4 +227,112 @@ test.describe("todo lists", () => {
     await expect(app.itemCard("Descale kettle")).toHaveCount(1);
     await expect(app.todoRows).toHaveCount(0);
   });
+});
+
+// "Today" is pinned: Sunday 2026-12-20, 23:30 in Berlin (22:30 UTC). The device sits on
+// Pacific/Kiritimati (UTC+14), where it is already the 21st, so the groups only come out
+// right when they follow the Berlin day.
+test.describe("todo groups by due date", () => {
+  test.use({ timezoneId: "Pacific/Kiritimati" });
+  // Seeding six todos through the dialog takes a while on a loaded machine.
+  test.beforeEach(() => {
+    test.slow();
+  });
+
+  const seedGroups = async (app: GoListApp) => {
+    await app.page.clock.setFixedTime(new Date("2026-12-20T22:30:00Z"));
+    await app.createList("Chores", { listType: "todo" });
+    // Created in a scrambled order on purpose; the app sorts by due date, then creation.
+    await app.addTodo({ title: "Water plants" });
+    await app.addTodo({ title: "Book flights", dueDate: "2026-12-30" });
+    await app.addTodo({ title: "Call mom", dueDate: "2026-12-21" });
+    await app.addTodo({ title: "Mop floor", dueDate: "2026-12-20", repeatEveryWeek: true, points: 3, assignedTo: "Sam" });
+    await app.addTodo({ title: "Pay rent", dueDate: "2026-12-18", assignedTo: "Alex" });
+    await app.addTodo({ title: "Renew pass", dueDate: "2026-12-19" });
+  };
+
+  test("lists overdue, today, tomorrow, later and undated todos under headings with their meta line", async ({ app }) => {
+    await seedGroups(app);
+
+    expect(await app.todoGroupHeadings()).toEqual(["Overdue", "Today", "Tomorrow", "Later", "No due date"]);
+    expect(await app.todoTitles()).toEqual(["Pay rent", "Renew pass", "Mop floor", "Call mom", "Book flights", "Water plants"]);
+    await expect(app.page.getByRole("heading", { level: 3 })).toHaveCount(5);
+
+    const metaOf = (title: string) => app.todoRow(title).locator(".todo-item__meta");
+    // Date only in "Overdue" and "Later".
+    await expect(metaOf("Pay rent")).toHaveText("Last Friday · Alex");
+    await expect(metaOf("Renew pass")).toHaveText("Yesterday");
+    await expect(metaOf("Mop floor")).toHaveText("Sam · ↻ Every week");
+    await expect(metaOf("Call mom")).toHaveCount(0);
+    await expect(metaOf("Book flights")).toHaveText("Dec 30");
+    await expect(metaOf("Water plants")).toHaveCount(0);
+
+    // Points only where set, on the right of the row.
+    await expect(app.todoRow("Mop floor").locator(".todo-item__points")).toHaveText("3 pts");
+    await expect(app.todoRows.locator(".todo-item__points")).toHaveCount(1);
+
+    const color = (heading: string) =>
+      app.todoGroup(heading).getByRole("heading").evaluate((element) => getComputedStyle(element).color);
+    expect(await color("Overdue")).toBe("rgb(255, 183, 178)");
+    expect(await color("Today")).toBe("rgb(176, 253, 255)");
+    expect(await color("Tomorrow")).toBe("rgb(249, 254, 146)");
+    expect(await color("Later")).toBe("rgb(255, 255, 255)");
+    expect(await color("No due date")).toBe("rgb(255, 255, 255)");
+  });
+
+  test("completing the last todo of a group removes its heading and undo brings both back in place", async ({ app }) => {
+    await seedGroups(app);
+
+    await app.completeTodo("Call mom");
+    await expect(app.todoGroup("Tomorrow")).toHaveCount(0);
+    expect(await app.todoGroupHeadings()).toEqual(["Overdue", "Today", "Later", "No due date"]);
+
+    await app.undoToast('"Call mom" completed.').getByRole("button", { name: "Undo" }).click();
+    await expect(app.todoGroup("Tomorrow").locator(".todo-item")).toHaveCount(1);
+    expect(await app.todoGroupHeadings()).toEqual(["Overdue", "Today", "Tomorrow", "Later", "No due date"]);
+    expect(await app.todoTitles()).toEqual(["Pay rent", "Renew pass", "Mop floor", "Call mom", "Book flights", "Water plants"]);
+
+    // A group with several todos keeps its heading while one of them leaves.
+    await app.completeTodo("Pay rent");
+    await expect(app.todoGroup("Overdue").locator(".todo-item")).toHaveCount(1);
+  });
+
+  test("completing the only todo shows the empty state without any heading", async ({ app }) => {
+    await app.page.clock.setFixedTime(new Date("2026-12-20T22:30:00Z"));
+    await app.createList("Chores", { listType: "todo" });
+    await app.addTodo({ title: "Water plants" });
+    await app.completeTodo("Water plants");
+    await expect(app.page.getByText("Nothing to do. Add a todo with +.")).toBeVisible();
+    await expect(app.page.getByRole("heading", { level: 3 })).toHaveCount(0);
+  });
+
+  test("regroups the todos when the Berlin day rolls over while the app stays open", async ({ app }) => {
+    // 23:59:00 Berlin on the 20th.
+    await app.page.clock.install({ time: new Date("2026-12-20T22:59:00Z") });
+    await app.createList("Chores", { listType: "todo" });
+    await app.addTodo({ title: "Pay rent", dueDate: "2026-12-20" });
+    await app.addTodo({ title: "Call mom", dueDate: "2026-12-21" });
+    expect(await app.todoGroupHeadings()).toEqual(["Today", "Tomorrow"]);
+
+    await app.page.clock.fastForward("02:00");
+    await expect.poll(() => app.todoGroupHeadings()).toEqual(["Overdue", "Today"]);
+    await expect(app.todoGroup("Overdue").locator(".todo-item__meta")).toHaveText("Yesterday");
+    await expect(app.todoGroup("Today").locator(".todo-item")).toContainText("Call mom");
+  });
+
+  for (const [lang, expectedHeadings, expectedMeta, expectedPoints] of [
+    ["de", ["Überfällig", "Heute", "Morgen", "Später", "Ohne Fälligkeit"], "Sam · ↻ Jede Woche", "3 P."],
+    ["es", ["Vencidas", "Hoy", "Mañana", "Más adelante", "Sin fecha límite"], "Sam · ↻ Cada semana", "3 pts"],
+  ] as const) {
+    test(`shows the group headings, repeat text and points in ${lang}`, async ({ app }) => {
+      await seedGroups(app);
+      await app.page.goto(`/?lang=${lang}`);
+      await expect(app.page.locator("main.todo-list")).toBeVisible();
+
+      expect(await app.todoGroupHeadings()).toEqual(expectedHeadings);
+      const mop = app.todoRow("Mop floor");
+      await expect(mop.locator(".todo-item__meta")).toHaveText(expectedMeta);
+      await expect(mop.locator(".todo-item__points")).toHaveText(expectedPoints);
+    });
+  }
 });

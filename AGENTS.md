@@ -69,12 +69,19 @@
   the items table, store write paths and sync code; the todo fields are optional on every item and only included in
   the item hash when set (so shopping-item hashes are unchanged). Todo UI: `TodoList.tsx`, `TodoFormModal.tsx`,
   `RecurrenceInput.tsx`, `TodoStatsModal.tsx`, `hooks/useTodoDialog.ts`; todo logic: `domain/recurrence.ts`,
-  `domain/todoStats.ts`, `domain/todoSort.ts`, `domain/dueDate.ts`.
+  `domain/todoStats.ts`, `domain/todoSort.ts`, `domain/dueDate.ts`. The list shows open todos under due-date headings
+  (Overdue / Today / Tomorrow / Later / No due date; `domain/todoGroups.ts`, Berlin days, empty groups omitted, order
+  inside a group from `todoSort.ts`); the row's meta line is `date · person · ↻ repeat` (`domain/recurrenceLabel.ts`),
+  the date only under Overdue and Later, with the points as `N pts` on the right. `hooks/useBerlinToday.ts` regroups at Berlin midnight.
 - **Time zone**: due dates, recurrences, "today"/"overdue" labels and the stats weeks are always computed in
   **Europe/Berlin**, whatever the device's time zone (`packages/shared/src/domain/berlin-time.ts`, built on
   `Intl.DateTimeFormat`). A due date is stored as the epoch millis of Berlin midnight. Never use `Date`'s local-time
   getters/setters (`getDate`, `setHours`, ...) for todo dates; tests must pass under any `TZ`.
 - **Item sorting** by grocery category order, fallback to created order.
+- **Category headings** (shopping lists): the sorted items are grouped by their stored `category` (unknown → `other`)
+  with one heading per non-empty category (`domain/categoryGroups.ts`, `CategoryHeading.tsx`, i18n keys
+  `category.<id>`). The headings are full-width items of the same `.list-grid` as the cards, not wrapper sections, so
+  `useGridLayoutAnimation` keeps working across categories without changes. Sorting is unchanged.
 - **Item suggestions** are **list-specific**, ranked by frequency then recency.
 - **Realtime sync**: lists sync over a WebSocket (`/v1/ws`) using hash-diff reconciliation; offline changes are reconciled per list after reconnect. See `docs/websocket-sync-protocol.md` before touching `apps/web/src/sharing/socketSync.ts`.
 - **i18n**: en/de/es with locale auto-detection and a one-time language-switch suggestion based on recently added item names.
@@ -184,9 +191,15 @@
 
 ## End-to-end tests (`apps/web/e2e/`)
 - Playwright Test suite (`apps/web/playwright.config.ts`). `npm run test:e2e -w apps/web`
-  starts the real Fastify backend (`e2e/support/backend-server.ts`, port 3100) and the Vite
-  dev server (port 4173, `ENVIRONMENT=production` so the debug log panel doesn't cover
+  starts the real Fastify backend (`e2e/support/backend-server.ts`) and the Vite
+  dev server (`ENVIRONMENT=production` so the debug log panel doesn't cover
   toasts), then drives Chromium against them.
+- **Ports**: `e2e/support/ports.ts` is the single source (config, backend server and `backendApi.ts` use it).
+  CI uses 4173 (web) / 3100 (backend). Locally each checkout gets its own stable pair derived from the repo
+  root path (web 12000–21999, backend 22000–31999), so several worktrees/agents can run E2E at the same time
+  — also through the pre-push hook — without setting anything. `E2E_WEB_PORT` / `E2E_BACKEND_PORT` override.
+  Playwright always starts its own servers and fails loudly if a port is taken; `E2E_REUSE_SERVER=1` opts in to
+  reusing servers you started yourself (never default: it once silently reused another checkout's dev server).
 - Backend storage: `E2E_BACKEND=memory` (default, no DB needed) or `E2E_BACKEND=postgres`
   (production repository; uses the usual `PG*` env vars and runs migrations first). CI runs both.
 - Specs: `lists.spec.ts`, `items.spec.ts`, `sync.spec.ts` (multi-device share/join, realtime

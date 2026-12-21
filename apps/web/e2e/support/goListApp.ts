@@ -313,6 +313,22 @@ export class GoListApp {
     return this.page.locator("main.list-grid .item-card .item-name").allTextContents();
   }
 
+  // Category headings of the shopping list, top to bottom.
+  get categoryHeadings(): Locator {
+    return this.page.locator("main.list-grid .category-heading");
+  }
+
+  // The grid in document order: headings as "# Title", cards as their name.
+  async listLayout(): Promise<string[]> {
+    return this.page.locator("main.list-grid").evaluate((grid) =>
+      [...grid.children].map((child) =>
+        child.classList.contains("category-heading")
+          ? `# ${child.textContent}`
+          : (child.querySelector(".item-name")?.textContent ?? ""),
+      ),
+    );
+  }
+
   get addItemInput(): Locator {
     return this.page.getByRole("textbox", { name: "Item name" });
   }
@@ -379,6 +395,17 @@ export class GoListApp {
     return this.todoRows.filter({
       has: this.page.locator(".todo-item__title", { hasText: new RegExp(`^${escapeRegExp(title)}$`) }),
     });
+  }
+
+  /** The due-date group (section with an h3 heading) with exactly this heading text. */
+  todoGroup(heading: string): Locator {
+    return this.page.locator("main.todo-list section.todo-group").filter({
+      has: this.page.getByRole("heading", { level: 3, name: heading, exact: true }),
+    });
+  }
+
+  async todoGroupHeadings(): Promise<string[]> {
+    return this.page.locator("main.todo-list .todo-group__title").allTextContents();
   }
 
   async todoTitles(): Promise<string[]> {

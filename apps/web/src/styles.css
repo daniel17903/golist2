@@ -313,8 +313,10 @@ body {
   /* Up to 420px always 3 columns (320px must not scroll sideways), wider
      (landscape, tablet, desktop) as many columns as fit at >= 120px. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 16px;
+  /* The gap is also subtracted from the category headings' margins (below), so
+     heading spacing is 18px above / 8px below at every gap size. */
+  --grid-gap: 7px;
+  gap: var(--grid-gap);
   padding: 0 10px;
   color: #ffffff;
 }
@@ -322,7 +324,7 @@ body {
 @media (min-width: 421px) {
   .list-grid {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 10px;
+    --grid-gap: 10px;
   }
 }
 
@@ -332,13 +334,32 @@ body {
    redesign (measured per column, issue #419). */
 @media (max-width: 359px) {
   .list-grid {
-    gap: 4px;
+    --grid-gap: 4px;
     padding: 0 4px;
   }
 
   .list-grid .item-card {
     padding: 8px 0;
   }
+}
+
+/* Category heading: a full-width item of .list-grid, followed by its cards. */
+.category-heading {
+  grid-column: 1 / -1;
+  /* Spec: 18px above, 8px below. The grid's row gap adds to both, so it is taken
+     off here (issue #410). */
+  margin: calc(18px - var(--grid-gap, 0px)) 6px calc(8px - var(--grid-gap, 0px));
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  line-height: 1.2;
+  /* Colour is inherited from the page, so it stays readable on both the current
+     light background and the dark Brise shell. */
+}
+
+/* No row gap above the first heading: it keeps the full 18px below the header. */
+.list-grid > .category-heading:first-child {
+  margin-top: 18px;
 }
 
 /* Item tile (Brise): flat, borderless, grows with its text (min-height instead
@@ -1547,10 +1568,35 @@ body {
 .todo-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
   padding: 0 10px;
   color: #ffffff;
+}
+
+/* Due-date groups: heading + rows (the rows keep the base look in .todo-item below). */
+.todo-group__title {
+  margin: 18px 6px 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  color: #fff;
+}
+
+.todo-group--overdue .todo-group__title {
+  color: var(--late, #ffb7b2);
+}
+
+.todo-group--today .todo-group__title {
+  color: var(--aqua, #b0fdff);
+}
+
+.todo-group--tomorrow .todo-group__title {
+  color: var(--yellow, #f9fe92);
+}
+
+.todo-group__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* "All done!" state of an empty shopping or todo list. */
@@ -1636,7 +1682,8 @@ body {
   0% {
     transform: translateX(0) scaleY(1);
     opacity: 1;
-    max-height: 80px;
+    /* Set per row by TodoRow (its measured height) so tall rows do not start clipped. */
+    max-height: var(--todo-exit-height, 80px);
   }
   40% {
     transform: translateX(12px) scaleY(0.9);
@@ -1672,35 +1719,29 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 
 .todo-item__title {
   font-size: 15px;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .todo-item__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.todo-item__due-date,
-.todo-item__assigned-to,
-.todo-item__recurrence {
+  margin-top: 4px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
+  line-height: 1.45;
   color: #ffffff;
-  display: inline-flex;
-  align-items: center;
+  overflow-wrap: anywhere;
 }
 
-.todo-item__due-date--overdue {
-  color: var(--late);
+.todo-item__points {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green, #d5feb5);
+  white-space: nowrap;
 }
 
 /* ── Todo stats (ported from DoList) ── */

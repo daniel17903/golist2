@@ -19,7 +19,8 @@ import { ListSyncCache } from './sync/list-sync-cache.js'
 const PRODUCTION_ORIGIN = 'https://go-list.app'
 // Matches any localhost/127.0.0.1 origin regardless of port: the web app's
 // Vite dev server (5173), its preview server used by the Playwright E2E
-// suite (4173), and any other local port a developer runs it on.
+// suite (4173 in CI, a per-checkout port locally), and any other local port a
+// developer runs it on.
 const LOCAL_DEV_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 
 function isAllowedOrigin(origin: string): boolean {

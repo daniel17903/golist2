@@ -9,8 +9,9 @@ import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { buildServer } from "../../../backend/src/server.js";
 import { InMemoryListRepository } from "../../../backend/src/test/in-memory-list-repository.js";
+import { e2ePorts } from "./ports";
 
-const port = Number(process.env.E2E_BACKEND_PORT ?? 3100);
+const port = e2ePorts.backend;
 const mode = process.env.E2E_BACKEND ?? "memory";
 // Set by playwright.config.ts; the fixtures attach the lines a failing test
 // produced. Truncated on every start so offsets stay per-run.
