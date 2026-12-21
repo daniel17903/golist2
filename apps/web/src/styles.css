@@ -327,7 +327,9 @@ body {
   background: var(--tile);
   border: none;
   border-radius: 17px;
-  padding: 8px 6px;
+  /* 3px at the sides (reference: 6px) so that long names and quantities show at
+     least as many characters as before the redesign (text rule). */
+  padding: 8px 3px;
   min-width: 0;
   min-height: 111px;
   display: flex;
@@ -336,7 +338,6 @@ body {
   justify-content: center;
   gap: 4px;
   color: #ffffff;
-  font-family: inherit;
   text-align: center;
   transform-origin: center;
   transition: transform 110ms ease;
