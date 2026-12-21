@@ -1010,6 +1010,13 @@ body {
   color: var(--danger);
 }
 
+/* --danger on the active row's --active is only 2.87:1: a --sheet chip lifts the
+   armed trash to 4.8:1 without changing the other rows. */
+.drawer__item--active .drawer__delete--confirm {
+  background: var(--sheet);
+  border-radius: 10px;
+}
+
 .drawer__delete-hint {
   margin: 14px 0;
   color: var(--danger);

@@ -50,6 +50,12 @@ const listTypeIconPaths: Record<ListType, string> = {
 
 const getCurrentTimestamp = () => Date.now();
 
+// How far the finger had moved (to the right) at the last position the drag followed.
+const followedDeltaX = (dragState: DragState) => {
+  if (dragState.offset === null) {return 0;}
+  return dragState.mode === "opening" ? dragState.offset + dragState.drawerWidth : dragState.offset;
+};
+
 // The permanent column never closes, so its "Updated ..." labels are
 // refreshed on a timer instead of when the drawer opens.
 const LABEL_REFRESH_MS = 60_000;
@@ -105,6 +111,9 @@ const ListsDrawer = memo(function ListsDrawer({
     setWasAppearing(isAppearing);
     if (isAppearing) {
       setShownLastUsedAt(liveLastUsedAt);
+    } else {
+      // A delete confirmation does not survive closing the drawer.
+      setConfirmDeleteListId(null);
     }
   }
   // The permanent column never opens, so it takes its snapshot of the recency
@@ -126,6 +135,15 @@ const ListsDrawer = memo(function ListsDrawer({
     const timer = window.setTimeout(() => setConfirmDeleteListId(null), CONFIRM_DELETE_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [permanent, confirmDeleteListId]);
+
+  // The hint sits below the list: bring it into view when it is armed, so the
+  // confirmation never happens off screen (short viewports, long lists).
+  const hintRef = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => {
+    if (confirmDeleteListId !== null) {
+      hintRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [confirmDeleteListId]);
 
   const [, setLabelClock] = useState(0);
   useEffect(() => {
@@ -173,7 +191,7 @@ const ListsDrawer = memo(function ListsDrawer({
   const getDrawerWidth = () => {
     const measured = drawerRef.current?.offsetWidth;
     if (measured && measured > 0) {return measured;}
-    return Math.min(320, Math.round(window.innerWidth * 0.8));
+    return Math.min(380, Math.round(window.innerWidth * 0.85));
   };
 
   const canDelete = lists.length > 1;
@@ -232,12 +250,7 @@ const ListsDrawer = memo(function ListsDrawer({
     // A cancelled touch (the browser took over, e.g. to scroll the list area) reports
     // clientX 0, which would read as a huge swipe to the left and close the drawer:
     // judge it by the last position the drag followed instead.
-    const deltaX =
-      event.type === "pointercancel"
-        ? dragState.offset === null
-          ? 0
-          : dragState.offset + (dragState.mode === "opening" ? dragState.drawerWidth : 0)
-        : event.clientX - dragState.startX;
+    const deltaX = event.type === "pointercancel" ? followedDeltaX(dragState) : event.clientX - dragState.startX;
     const threshold = dragState.drawerWidth * 0.35;
 
     const endsOpen = dragState.mode === "opening" ? deltaX > threshold : -deltaX <= threshold;
@@ -336,7 +349,11 @@ const ListsDrawer = memo(function ListsDrawer({
             );
           })}
         </div>
-        {nextDeleteLabel ? <p className="drawer__delete-hint">{t("drawer.tapAgainToDelete", { name: nextDeleteLabel })}</p> : null}
+        {nextDeleteLabel ? (
+          <p ref={hintRef} className="drawer__delete-hint" role="status">
+            {t("drawer.tapAgainToDelete", { name: nextDeleteLabel })}
+          </p>
+        ) : null}
         <div className="drawer__actions">
           <button type="button" className="drawer__new drawer__new--primary" onClick={onCreateList}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

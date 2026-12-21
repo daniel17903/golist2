@@ -105,6 +105,35 @@ test.describe("lists drawer overlay (phone)", () => {
     expect((await style(hint, ["color"])).color).toBe(rgb("#ffaaa6"));
   });
 
+  test("the armed trash stays legible on the active row and the hint is a status message", async ({ app }) => {
+    await app.createList("Old list");
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Delete: Old list" }).click();
+    const confirm = app.drawer.getByRole("button", { name: "Confirm delete: Old list" });
+    // Old list is the active row (--active): the trash gets a --sheet chip (--danger on --active alone is 2.87:1).
+    expect((await style(confirm, ["background-color"]))["background-color"]).toBe(rgb("#284e6c"));
+    await expect(app.drawer.getByRole("status")).toHaveText('Tap again to delete "Old list".');
+    // Other rows keep the plain look: pick "Shopping list" (active now), then arm "Old list".
+    await drawerRow(app, "Shopping list").locator(".drawer__item-button").click();
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Delete: Old list" }).click();
+    const plain = app.drawer.getByRole("button", { name: "Confirm delete: Old list" });
+    expect((await style(plain, ["background-color"]))["background-color"]).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("a delete confirmation does not survive closing the drawer", async ({ app }) => {
+    await app.createList("Old list");
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Delete: Shopping list" }).click();
+    await expect(app.drawer.getByRole("button", { name: "Confirm delete: Shopping list" })).toBeVisible();
+    await app.drawer.getByRole("button", { name: "Close" }).click();
+    await expect(app.page.locator(".drawer.drawer--open")).toHaveCount(0);
+    await app.openDrawer();
+    await expect(app.drawer.getByRole("button", { name: "Delete: Shopping list" })).toBeVisible();
+    await expect(app.drawer.getByRole("button", { name: /^Confirm delete/ })).toHaveCount(0);
+    await expect(app.drawer.getByRole("status")).toHaveCount(0);
+  });
+
   test("create is primary (coral), join is secondary, settings has a chevron, legal links sit side by side", async ({ app }) => {
     await app.openDrawer();
     const create = app.drawer.getByRole("button", { name: "Create new list" });
@@ -301,6 +330,7 @@ test.describe("permanent lists column (desktop)", () => {
 
     // ... but the pick is still recorded: the overlay drawer (narrow window) shows the new recency.
     await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.locator("aside.drawer--permanent")).toHaveCount(0);
     await app.openDrawer();
     await expect(app.drawerListNames()).toHaveText(["Party", "Shopping list", "Hardware store"]);
     await page.keyboard.press("Escape");
@@ -426,6 +456,27 @@ test.describe("phone in landscape (844x390)", () => {
     expect(createBox.y).toBeGreaterThanOrEqual(sectionBox.y - 1);
     expect(createBox.y + createBox.height).toBeLessThanOrEqual(sectionBox.y + sectionBox.height + 1);
     expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test("arming a delete scrolls the hint into the visible list area", async ({ app }) => {
+    test.slow(); // creates four lists through the UI
+    for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
+      await app.createList(name);
+    }
+    await app.openDrawer();
+    const section = app.drawer.locator(".drawer__section");
+    await section.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await app.drawer.getByRole("button", { name: "Delete: Errands" }).click();
+    const hint = app.drawer.getByRole("status");
+    await expect(hint).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [hintBox, sectionBox] = await Promise.all([box(hint), box(section)]);
+        return hintBox.y >= sectionBox.y - 1 && hintBox.y + hintBox.height <= sectionBox.y + sectionBox.height + 1;
+      })
+      .toBe(true);
   });
 
   test.describe("on a touch device", () => {
