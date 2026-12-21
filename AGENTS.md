@@ -179,9 +179,15 @@
 
 ## End-to-end tests (`apps/web/e2e/`)
 - Playwright Test suite (`apps/web/playwright.config.ts`). `npm run test:e2e -w apps/web`
-  starts the real Fastify backend (`e2e/support/backend-server.ts`, port 3100) and the Vite
-  dev server (port 4173, `ENVIRONMENT=production` so the debug log panel doesn't cover
+  starts the real Fastify backend (`e2e/support/backend-server.ts`) and the Vite
+  dev server (`ENVIRONMENT=production` so the debug log panel doesn't cover
   toasts), then drives Chromium against them.
+- **Ports**: `e2e/support/ports.ts` is the single source (config, backend server and `backendApi.ts` use it).
+  CI uses 4173 (web) / 3100 (backend). Locally each checkout gets its own stable pair derived from the repo
+  root path (web 12000–21999, backend 22000–31999), so several worktrees/agents can run E2E at the same time
+  — also through the pre-push hook — without setting anything. `E2E_WEB_PORT` / `E2E_BACKEND_PORT` override.
+  Playwright always starts its own servers and fails loudly if a port is taken; `E2E_REUSE_SERVER=1` opts in to
+  reusing servers you started yourself (never default: it once silently reused another checkout's dev server).
 - Backend storage: `E2E_BACKEND=memory` (default, no DB needed) or `E2E_BACKEND=postgres`
   (production repository; uses the usual `PG*` env vars and runs migrations first). CI runs both.
 - Specs: `lists.spec.ts`, `items.spec.ts`, `sync.spec.ts` (multi-device share/join, realtime
