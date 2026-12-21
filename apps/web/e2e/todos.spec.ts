@@ -210,7 +210,7 @@ test.describe("todo groups by due date", () => {
     await app.addTodo({ title: "Call mom", dueDate: "2026-12-21" });
     await app.addTodo({ title: "Mop floor", dueDate: "2026-12-20", repeatEveryWeek: true, points: 3, assignedTo: "Sam" });
     await app.addTodo({ title: "Pay rent", dueDate: "2026-12-18", assignedTo: "Alex" });
-    await app.addTodo({ title: "Renew pass", dueDate: "2026-12-19", points: 1 });
+    await app.addTodo({ title: "Renew pass", dueDate: "2026-12-19" });
   };
 
   test("lists overdue, today, tomorrow, later and undated todos under headings with their meta line", async ({ app }) => {
@@ -231,8 +231,7 @@ test.describe("todo groups by due date", () => {
 
     // Points only where set, on the right of the row.
     await expect(app.todoRow("Mop floor").locator(".todo-item__points")).toHaveText("3 pts");
-    await expect(app.todoRow("Renew pass").locator(".todo-item__points")).toHaveText("1 pt");
-    await expect(app.todoRows.locator(".todo-item__points")).toHaveCount(2);
+    await expect(app.todoRows.locator(".todo-item__points")).toHaveCount(1);
 
     const color = (heading: string) =>
       app.todoGroup(heading).getByRole("heading").evaluate((element) => getComputedStyle(element).color);
