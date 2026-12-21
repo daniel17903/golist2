@@ -64,7 +64,10 @@
   the items table, store write paths and sync code; the todo fields are optional on every item and only included in
   the item hash when set (so shopping-item hashes are unchanged). Todo UI: `TodoList.tsx`, `TodoFormModal.tsx`,
   `RecurrenceInput.tsx`, `TodoStatsModal.tsx`, `hooks/useTodoDialog.ts`; todo logic: `domain/recurrence.ts`,
-  `domain/todoStats.ts`, `domain/todoSort.ts`, `domain/dueDate.ts`.
+  `domain/todoStats.ts`, `domain/todoSort.ts`, `domain/dueDate.ts`. The list shows open todos under due-date headings
+  (Overdue / Today / Tomorrow / Later / No due date; `domain/todoGroups.ts`, Berlin days, empty groups omitted, order
+  inside a group from `todoSort.ts`); the row's meta line is `date · person · ↻ repeat` (`domain/recurrenceLabel.ts`),
+  the date only under Overdue and Later, with the points as `N pts` on the right. `hooks/useBerlinToday.ts` regroups at Berlin midnight.
 - **Time zone**: due dates, recurrences, "today"/"overdue" labels and the stats weeks are always computed in
   **Europe/Berlin**, whatever the device's time zone (`packages/shared/src/domain/berlin-time.ts`, built on
   `Intl.DateTimeFormat`). A due date is stored as the epoch millis of Berlin midnight. Never use `Date`'s local-time
