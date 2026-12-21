@@ -326,6 +326,21 @@ body {
   }
 }
 
+/* Very narrow phones (320px): trade list margin (10px -> 4px), column gap
+   (7px -> 4px) and the tile's side padding (3px -> 0) for text width, so that long
+   names and quantities keep showing at least as many characters as before the
+   redesign (measured per column, issue #419). */
+@media (max-width: 359px) {
+  .list-grid {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .list-grid .item-card {
+    padding: 8px 0;
+  }
+}
+
 /* Item tile (Brise): flat, borderless, grows with its text (min-height instead
    of a fixed height); all tiles of a row are equally tall via grid stretch. */
 .item-card {
