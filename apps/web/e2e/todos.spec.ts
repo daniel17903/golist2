@@ -210,7 +210,7 @@ test.describe("todo groups by due date", () => {
     await app.addTodo({ title: "Call mom", dueDate: "2026-12-21" });
     await app.addTodo({ title: "Mop floor", dueDate: "2026-12-20", repeatEveryWeek: true, points: 3, assignedTo: "Sam" });
     await app.addTodo({ title: "Pay rent", dueDate: "2026-12-18", assignedTo: "Alex" });
-    await app.addTodo({ title: "Renew pass", dueDate: "2026-12-19" });
+    await app.addTodo({ title: "Renew pass", dueDate: "2026-12-19", points: 1 });
   };
 
   test("lists overdue, today, tomorrow, later and undated todos under headings with their meta line", async ({ app }) => {
@@ -231,7 +231,8 @@ test.describe("todo groups by due date", () => {
 
     // Points only where set, on the right of the row.
     await expect(app.todoRow("Mop floor").locator(".todo-item__points")).toHaveText("3 pts");
-    await expect(app.todoRows.locator(".todo-item__points")).toHaveCount(1);
+    await expect(app.todoRow("Renew pass").locator(".todo-item__points")).toHaveText("1 pt");
+    await expect(app.todoRows.locator(".todo-item__points")).toHaveCount(2);
 
     const color = (heading: string) =>
       app.todoGroup(heading).getByRole("heading").evaluate((element) => getComputedStyle(element).color);
@@ -266,6 +267,20 @@ test.describe("todo groups by due date", () => {
     await app.completeTodo("Water plants");
     await expect(app.page.getByText("Nothing to do. Add a todo with +.")).toBeVisible();
     await expect(app.page.getByRole("heading", { level: 3 })).toHaveCount(0);
+  });
+
+  test("regroups the todos when the Berlin day rolls over while the app stays open", async ({ app }) => {
+    // 23:59:00 Berlin on the 20th.
+    await app.page.clock.install({ time: new Date("2026-12-20T22:59:00Z") });
+    await app.createList("Chores", { listType: "todo" });
+    await app.addTodo({ title: "Pay rent", dueDate: "2026-12-20" });
+    await app.addTodo({ title: "Call mom", dueDate: "2026-12-21" });
+    expect(await app.todoGroupHeadings()).toEqual(["Today", "Tomorrow"]);
+
+    await app.page.clock.fastForward("02:00");
+    await expect.poll(() => app.todoGroupHeadings()).toEqual(["Overdue", "Today"]);
+    await expect(app.todoGroup("Overdue").locator(".todo-item__meta")).toHaveText("Yesterday");
+    await expect(app.todoGroup("Today").locator(".todo-item")).toContainText("Call mom");
   });
 
   for (const [lang, expectedHeadings, expectedMeta, expectedPoints] of [

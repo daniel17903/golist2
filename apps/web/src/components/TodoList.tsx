@@ -4,6 +4,7 @@ import { formatDueDate } from "../domain/dueDate";
 import { parseRecurrence } from "../domain/recurrence";
 import { describeRecurrence } from "../domain/recurrenceLabel";
 import { groupShowsDueDate, groupTodos } from "../domain/todoGroups";
+import { useBerlinToday } from "../hooks/useBerlinToday";
 import { useI18n } from "../i18n";
 
 // Row view of a todo-type list (ported from DoList). Shares the press,
@@ -14,6 +15,8 @@ type TodoRowProps = {
   item: Item;
   /** Whether the meta line starts with the due date (only the overdue and later groups show it). */
   showDate: boolean;
+  /** Berlin midnight of today; relative date labels are computed against it. */
+  today: number;
   isExiting: boolean;
   onExitComplete: (itemId: string) => void;
   isPressing: boolean;
@@ -26,6 +29,7 @@ type TodoRowProps = {
 const TodoRow = memo(function TodoRow({
   item,
   showDate,
+  today,
   isExiting,
   onExitComplete,
   isPressing,
@@ -41,7 +45,7 @@ const TodoRow = memo(function TodoRow({
   if (showDate && item.dueDate !== undefined) {
     metaParts.push({
       key: "due",
-      node: <span className="todo-item__due-date">{formatDueDate(item.dueDate, locale, t)}</span>,
+      node: <span className="todo-item__due-date">{formatDueDate(item.dueDate, locale, t, today)}</span>,
     });
   }
   if (item.assignedTo) {
@@ -103,7 +107,7 @@ const TodoRow = memo(function TodoRow({
         ) : null}
       </span>
       {item.points !== undefined ? (
-        <span className="todo-item__points">{t("todo.pointsShort", { count: item.points })}</span>
+        <span className="todo-item__points">{t(item.points === 1 ? "todo.pointsShort.one" : "todo.pointsShort.many", { count: item.points })}</span>
       ) : null}
     </button>
   );
@@ -154,8 +158,9 @@ const TodoList = memo(function TodoList({
     [longPressTriggeredRef, suppressItemPressRef, onActivate],
   );
 
-  // Regrouped when the items change; "today" is read at that moment.
-  const groups = useMemo(() => groupTodos(items), [items]);
+  // Regrouped when the items change or the Berlin day rolls over.
+  const today = useBerlinToday();
+  const groups = useMemo(() => groupTodos(items, today), [items, today]);
 
   return (
     <main className="todo-list" aria-label={t("todo.listLabel")}>
@@ -175,6 +180,7 @@ const TodoList = memo(function TodoList({
                 key={item.id}
                 item={item}
                 showDate={groupShowsDueDate(group.id)}
+                today={today}
                 isExiting={exitingItemIds.has(item.id)}
                 onExitComplete={onExitComplete}
                 isPressing={pressedItemId === item.id}
