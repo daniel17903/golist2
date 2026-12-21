@@ -181,7 +181,7 @@ test.describe("Brise main view", () => {
       await expect(app.categoryHeadings).toHaveCount(3);
       const spacing = await app.page.evaluate(() => {
         const grid = document.querySelector<HTMLElement>("main.list-grid")!;
-        const children = [...grid.children] as HTMLElement[];
+        const children = [...grid.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
         const headings = children.filter((child) => child.classList.contains("category-heading"));
         const bottom = (element: HTMLElement) => element.offsetTop + element.offsetHeight;
         return headings.map((heading) => {
