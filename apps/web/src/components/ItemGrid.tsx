@@ -1,5 +1,6 @@
 import { memo, useCallback, useRef, type MouseEvent, type MutableRefObject } from "react";
 import type { Item } from "@golist/shared/domain/types";
+import EmptyState from "./EmptyState";
 import ItemCard from "./ItemCard";
 import { useGridLayoutAnimation } from "../hooks/useGridLayoutAnimation";
 
@@ -46,6 +47,7 @@ const ItemGrid = memo(function ItemGrid({
 
   return (
     <main ref={gridRef} className="list-grid">
+      {items.length === 0 ? <EmptyState /> : null}
       {items.map((item) => (
         <ItemCard
           key={item.id}

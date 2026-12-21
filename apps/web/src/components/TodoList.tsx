@@ -1,6 +1,7 @@
 import { memo, useCallback, type MouseEvent, type MutableRefObject } from "react";
 import type { Item } from "@golist/shared/domain/types";
 import { formatDueDate, isOverdue } from "../domain/dueDate";
+import EmptyState from "./EmptyState";
 import { useI18n } from "../i18n";
 
 // Row view of a todo-type list (ported from DoList). Shares the press,
@@ -122,7 +123,7 @@ const TodoList = memo(function TodoList({
 
   return (
     <main className="todo-list" aria-label={t("todo.listLabel")}>
-      {items.length === 0 ? <p className="todo-list__empty">{t("todo.empty")}</p> : null}
+      {items.length === 0 ? <EmptyState hint={t("todo.empty")} /> : null}
       {items.map((item) => (
         <TodoRow
           key={item.id}
