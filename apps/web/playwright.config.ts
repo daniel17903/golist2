@@ -1,14 +1,25 @@
 import { defineConfig, devices } from "@playwright/test";
 import { backendLogPath } from "./e2e/support/paths";
+import { e2ePorts } from "./e2e/support/ports";
 
 // Full-stack E2E suite: a real Chromium drives the Vite-served web app, which
 // talks to the real Fastify backend (REST + WebSocket sync). See
 // e2e/support/backend-server.ts for the backend storage modes.
-const backendPort = Number(process.env.E2E_BACKEND_PORT ?? 3100);
-const webPort = Number(process.env.E2E_WEB_PORT ?? 4173);
+//
+// Ports (e2e/support/ports.ts): 4173/3100 in CI, otherwise a stable pair derived
+// from this checkout's path, so parallel worktrees/agents never share servers.
+// E2E_WEB_PORT / E2E_BACKEND_PORT override. Playwright starts its own servers
+// and fails loudly when a port is taken; E2E_REUSE_SERVER=1 opts in to reusing
+// servers you started yourself (never the default: it silently picked up
+// another checkout's dev server, issue #415).
+const { backend: backendPort, web: webPort } = e2ePorts;
+// Test workers re-read the ports from the environment (e2e/support/backendApi.ts).
+process.env.E2E_BACKEND_PORT = String(backendPort);
+process.env.E2E_WEB_PORT = String(webPort);
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 const webUrl = `http://127.0.0.1:${webPort}`;
 const isCI = Boolean(process.env.CI);
+const reuseExistingServer = !isCI && process.env.E2E_REUSE_SERVER === "1";
 // Agent containers often ship a preinstalled Chromium whose build differs
 // from the one the pinned Playwright expects; scripts/agent-setup.sh exports
 // this so the suite runs without downloading a browser.
@@ -16,6 +27,8 @@ const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefin
 
 export default defineConfig({
   testDir: "./e2e",
+  // ports.test.ts is a vitest unit test living next to the helper.
+  testMatch: "**/*.spec.ts",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -44,7 +57,7 @@ export default defineConfig({
     {
       command: "npx tsx e2e/support/backend-server.ts",
       url: `${backendUrl}/health`,
-      reuseExistingServer: !isCI,
+      reuseExistingServer,
       timeout: 60_000,
       env: {
         E2E_BACKEND_PORT: String(backendPort),
@@ -55,7 +68,7 @@ export default defineConfig({
       // Via npm so the web workspace's own dev script serves the app.
       command: `npm run dev -- --host 127.0.0.1 --port ${webPort} --strictPort`,
       url: webUrl,
-      reuseExistingServer: !isCI,
+      reuseExistingServer,
       timeout: 60_000,
       env: {
         API_BASE_URL: backendUrl,

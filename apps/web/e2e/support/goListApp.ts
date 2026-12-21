@@ -313,6 +313,22 @@ export class GoListApp {
     return this.page.locator("main.list-grid .item-card .item-name").allTextContents();
   }
 
+  // Category headings of the shopping list, top to bottom.
+  get categoryHeadings(): Locator {
+    return this.page.locator("main.list-grid .category-heading");
+  }
+
+  // The grid in document order: headings as "# Title", cards as their name.
+  async listLayout(): Promise<string[]> {
+    return this.page.locator("main.list-grid").evaluate((grid) =>
+      [...grid.children].map((child) =>
+        child.classList.contains("category-heading")
+          ? `# ${child.textContent}`
+          : (child.querySelector(".item-name")?.textContent ?? ""),
+      ),
+    );
+  }
+
   get addItemInput(): Locator {
     return this.page.getByRole("textbox", { name: "Item name" });
   }
