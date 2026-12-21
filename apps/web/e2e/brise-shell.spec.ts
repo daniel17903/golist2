@@ -149,12 +149,13 @@ test.describe("Brise main view", () => {
     for (const name of ["Apples", "Bread", "Cheese", "Dates"]) {
       await app.addItem(name);
     }
+    // Layout boxes (offset*), so a running pop-in animation cannot skew the numbers.
     const layout = await app.page.evaluate(() => {
-      const tiles = [...document.querySelectorAll("main.list-grid .item-card")].map((tile) => tile.getBoundingClientRect());
+      const tiles = [...document.querySelectorAll<HTMLElement>("main.list-grid .item-card")];
       return {
         scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
-        rightmost: Math.max(...tiles.map((tile) => tile.right)),
-        firstRowTiles: tiles.filter((tile) => tile.top === tiles[0].top).length,
+        rightmost: Math.max(...tiles.map((tile) => tile.offsetLeft + tile.offsetWidth)),
+        firstRowTiles: tiles.filter((tile) => tile.offsetTop === tiles[0].offsetTop).length,
         gridGap: getComputedStyle(document.querySelector("main.list-grid")!).columnGap,
       };
     });
