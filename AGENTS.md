@@ -10,6 +10,9 @@
   (helpers in `apps/backend/src/test/openapi-spec.ts`).
 - The backend also serves a remote **MCP server** (`/v1/mcp/{key}`) so AI assistants (Claude custom connectors,
   ChatGPT, ...) can read and edit lists; see `docs/mcp-server.md`.
+- `docs/design/brise/` is the binding design reference for the Brise redesign: `brise-reference.md` (spec),
+  `brise-reference.html` (36 reference views; `?view=<n>&chrome=0` renders one view full-viewport), `reference/` (the
+  untouched Fjord originals, sha256 in `docs/design/brise/README.md`) and `baseline-current.md` (measured state before the redesign).
 - `packages/shared/` contains shared domain code that can be reused by web and backend (types, sync hashing, item
   category mapping, Berlin time, recurrence).
 - `apps/web/sim/` is the in-process multi-device sync simulation (real web store + sync client against the real backend); see `apps/web/sim/README.md`.
@@ -18,6 +21,13 @@
 - `scripts/` holds repo tooling: `agent-setup.sh` (container setup, also run by the Claude Code SessionStart hook in `.claude/`), `playwright-chromium.sh` (finds a usable Chromium when the pinned Playwright's build is missing), `local-postgres.sh` (throwaway local database), `verify.mjs` (runs the right checks).
 - `.claude/hooks/` holds Claude Code hooks: `session-start.sh` (runs `agent-setup.sh` in cloud sessions) and `pre-push-verify.sh` (a PreToolUse hook that blocks `git push` until `npm run verify:changed` passes; it sets `PLAYWRIGHT_CHROMIUM_EXECUTABLE` itself via `scripts/playwright-chromium.sh`, since hooks don't inherit the session env; push detection in `is-git-push.mjs`; tests: `node --test .claude/hooks/is-git-push.test.mjs .claude/hooks/pre-push-verify.test.mjs`). It is registered in `.claude/settings.json` as `bash "$CLAUDE_PROJECT_DIR/.claude/hooks/….sh"` (NixOS has no `/bin/bash`, paths may contain spaces; the tests run exactly that string), and the settings also allowlist the routine check commands.
   Hook flow: (1) a Node-free, deliberately broad prefilter on the `command` field only (it contains the words `git` and `push`) lets everything else through without starting Node or Nix; (2) `is-git-push.mjs` decides, run with `node` or else through `nix develop` (flake.nix; delete-only pushes pass, empty classifier output blocks); (3) only when neither Node nor Nix exists, a structured text pattern (`git [global options] push`, option values as shell words with quotes/escapes) decides and blocks matching pushes (a quoted `git push` in a commit message matches too); (4) `npm run verify:changed` runs. Classification and verification share one 1500 s budget (`PRE_PUSH_VERIFY_TIMEOUT`, enforced with `timeout`/`gtimeout`), because Claude Code lets the command run when a hook times out (registered timeout 1800 s): running out of budget blocks the push.
+- `apps/web/e2e/visual/` + `apps/web/playwright.visual.config.ts` are the on-demand **visual comparison** (app ↔ Brise
+  reference, not in CI): `npm run test:visual -w apps/web` (subset: `VISUAL_VIEWS=7,8 VISUAL_VIEWPORTS=390x844`) writes app/ref/diff
+  screenshots, diff-% and layout measurements (overflow, clipped text, dialog vs. keyboard) to `apps/web/test-results/visual/`
+  (`report.md`). `views.ts` maps each reference view to an app state and is extended by later redesign PRs;
+  `npm run test:visual:baseline -w apps/web` records real `toHaveScreenshot` baselines (only for the final design).
+  The simulated mobile keyboard there is not a real keyboard. Ports come from `e2e/support/ports.ts` like the E2E suite (per checkout; `E2E_WEB_PORT` / `E2E_BACKEND_PORT`
+  override); servers are reused only with `E2E_REUSE_SERVER=1`.
 - Root `package.json` is a workspace manifest; run workspace commands with `-w apps/web` or `-w apps/backend`, or use root aliases like `npm run dev:web` and `npm run dev:backend`.
 
 ## Project snapshot (web app)
@@ -112,6 +122,8 @@
 - `npm run typecheck -w apps/web`
 - `npm run build -w apps/web`
 - `npm run test -w apps/web` (unit tests + sync simulation scenarios; `test:unit` / `test:sim` run one of them)
+- `npm run test:visual -w apps/web` — Brise visual comparison against `docs/design/brise/brise-reference.html` (on demand; needs a
+  Chromium via `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, runs ~200 cases in ~3 min with 4 workers; ports as the E2E suite)
 - `npm run test:sync-fuzz -w apps/web` — randomized multi-device sync fuzzing, **on demand only** (not in CI, not scheduled)
 - `eval "$(scripts/local-postgres.sh)"` — start a throwaway local Postgres and export `PG*` (enables repository + differential tests and `E2E_BACKEND=postgres`)
 - `npm run db:migrate -w apps/backend`
