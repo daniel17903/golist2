@@ -222,7 +222,15 @@ const ListsDrawer = memo(function ListsDrawer({
     const dragState = dragStateRef.current;
     if (!dragState || dragState.pointerId !== event.pointerId) {return;}
 
-    const deltaX = event.clientX - dragState.startX;
+    // A cancelled touch (the browser took over, e.g. to scroll the list area) reports
+    // clientX 0, which would read as a huge swipe to the left and close the drawer:
+    // judge it by the last position the drag followed instead.
+    const deltaX =
+      event.type === "pointercancel"
+        ? dragState.offset === null
+          ? 0
+          : dragState.offset + (dragState.mode === "opening" ? dragState.drawerWidth : 0)
+        : event.clientX - dragState.startX;
     const threshold = dragState.drawerWidth * 0.35;
 
     const endsOpen = dragState.mode === "opening" ? deltaX > threshold : -deltaX <= threshold;

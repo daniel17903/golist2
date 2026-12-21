@@ -411,7 +411,8 @@ test.describe("phone in landscape (844x390)", () => {
       });
       expect(await section.evaluate((element) => element.scrollTop)).toBe(0);
       const sectionBox = await box(section);
-      const x = sectionBox.x + sectionBox.width / 2;
+      // Right of the middle: a cancelled touch reports clientX 0, which used to read as a long swipe to the left.
+      const x = sectionBox.x + sectionBox.width - 30;
       const cdp = await app.page.context().newCDPSession(app.page);
       const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
         cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
@@ -422,7 +423,7 @@ test.describe("phone in landscape (844x390)", () => {
       }
       await touch("touchEnd");
       await expect.poll(() => section.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      // Scrolling does not close the drawer.
+      // Scrolling does not close the drawer (the browser cancels the touch when it starts to scroll).
       await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
     });
   });
