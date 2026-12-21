@@ -1,0 +1,1988 @@
+{
+  "suggestions": {
+    "1280x800 desktop": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 1
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 1
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 1
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "320x568": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 2
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 13,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 2
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 14,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 2
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 2
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 2,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "360x780": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 2
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 13,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 21,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 18,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 2
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 2
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 2,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "375x667": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 2
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 13,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 21,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 2
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 2,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "390x844": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 2
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 21,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 2
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 2,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "412x915": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "430x932": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "820x1180 tablet": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 1
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 1
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 1
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    },
+    "844x390 landscape": {
+      "suggested|Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 1
+      },
+      "suggested|Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "suggested|Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 1
+      },
+      "suggested|Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "suggested|Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "suggested|Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "suggested|Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "suggested|Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "suggested|Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "suggested|Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "suggested|Washing-up liquid|": {
+        "chars": 16,
+        "lines": 1
+      },
+      "typed Potatoes 1.5 kg waxy|Potatoes  waxy|1.5 kg": {
+        "chars": 12,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 1.5 kg|Tea|1.5 kg": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 5
+      },
+      "typed Tea 2 packs|Tea|2 packs": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 6
+      },
+      "typed Tea 3 bottles|Tea|3 bottles": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 8
+      },
+      "typed Tea 500 g|Tea|500 g": {
+        "chars": 3,
+        "lines": 1,
+        "quantityChars": 4
+      }
+    }
+  },
+  "tiles": {
+    "1280x800 desktop": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "320x568": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 13
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 13
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "360x780": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 13
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 13
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "375x667": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "390x844": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "412x915": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 1
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "430x932": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "820x1180 tablet": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    },
+    "844x390 landscape": {
+      "Butter|": {
+        "chars": 6,
+        "lines": 1
+      },
+      "Desinfektionsmittel|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Desinfektionsmittel|3 große Flaschen": {
+        "chars": 19,
+        "lines": 2,
+        "quantityChars": 14
+      },
+      "Desodorante|": {
+        "chars": 11,
+        "lines": 1
+      },
+      "Espinacas congeladas|": {
+        "chars": 19,
+        "lines": 2
+      },
+      "Frühstücksflocken|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Kartoffelpüree|": {
+        "chars": 14,
+        "lines": 1
+      },
+      "Mantequilla de cacahuete|": {
+        "chars": 22,
+        "lines": 2
+      },
+      "Mantequilla de cacahuete|1,5 kg festkochend": {
+        "chars": 22,
+        "lines": 2,
+        "quantityChars": 16
+      },
+      "Mayonnaise|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Milch|": {
+        "chars": 5,
+        "lines": 1
+      },
+      "Pan|": {
+        "chars": 3,
+        "lines": 1
+      },
+      "Reis|1,5 kg festkochend": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 16
+      },
+      "Reis|2 Packungen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 10
+      },
+      "Reis|3 große Flaschen": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 14
+      },
+      "Reis|500 g": {
+        "chars": 4,
+        "lines": 1,
+        "quantityChars": 4
+      },
+      "Rindfleischsuppeneinlage|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Rindfleischsuppeneinlage|500 g": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 4
+      },
+      "Schokoladenpuddingpulver|": {
+        "chars": 24,
+        "lines": 2
+      },
+      "Schokoladenpuddingpulver|2 Packungen": {
+        "chars": 24,
+        "lines": 2,
+        "quantityChars": 10
+      },
+      "Spülmaschinentabs|": {
+        "chars": 17,
+        "lines": 2
+      },
+      "Strawberries|": {
+        "chars": 12,
+        "lines": 1
+      },
+      "Toilettenpapier|": {
+        "chars": 15,
+        "lines": 1
+      },
+      "Toothpaste|": {
+        "chars": 10,
+        "lines": 1
+      },
+      "Washing-up liquid|": {
+        "chars": 16,
+        "lines": 2
+      },
+      "Washing-up liquid|500 g": {
+        "chars": 16,
+        "lines": 2,
+        "quantityChars": 4
+      }
+    }
+  },
+  "todoTitles": {
+    "1280x800 desktop": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 69,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 59,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "320x568": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 23,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 24,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 25,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 24,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "360x780": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 28,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 28,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 29,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 28,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "375x667": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 30,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 30,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 30,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 30,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "390x844": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 31,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 32,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 32,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 32,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "412x915": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 34,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 35,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 35,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 34,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "430x932": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 36,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 36,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 36,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 35,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "820x1180 tablet": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 69,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 59,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    },
+    "844x390 landscape": {
+      "Comprar desinfectante": {
+        "chars": 20,
+        "lines": 1
+      },
+      "Kinderzimmer aufräumen, Spielzeug sortieren und danach gründlich Staubsaugen": {
+        "chars": 69,
+        "lines": 1
+      },
+      "Llamar al fontanero para reparar el grifo de la cocina antes del viernes": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Müll": {
+        "chars": 4,
+        "lines": 1
+      },
+      "Rindfleischsuppeneinlage und Schokoladenpuddingpulver besorgen": {
+        "chars": 59,
+        "lines": 1
+      },
+      "Schedule the dentist appointment for the whole family for next quarter": {
+        "chars": 60,
+        "lines": 1
+      },
+      "Water the plants": {
+        "chars": 14,
+        "lines": 1
+      }
+    }
+  }
+}
