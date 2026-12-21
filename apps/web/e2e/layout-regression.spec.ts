@@ -45,13 +45,9 @@ import { baselineFor, recordBaseline, updatingBaseline, type BaselineEntry } fro
 type KnownIssue = { issue: number; reason: string };
 type KnownIssues = Partial<Record<string, KnownIssue>>;
 
-const knownOverflow: KnownIssues = {
-  "320x568": { issue: 400, reason: "the 3-column item grid needs 352px, the third column is cut off" },
-};
-const knownTiles: KnownIssues = {
-  "320x568": { issue: 401, reason: "110px tiles squeeze the name box (icon + 2-line name + quantity do not fit)" },
-  "360x780": { issue: 401, reason: "110px tiles squeeze the name box (icon + 2-line name + quantity do not fit)" },
-};
+// Fixed by the Brise main view: #400 (grid overflow at 320px) and #401 (110px tiles squeezing the name).
+const knownOverflow: KnownIssues = {};
+const knownTiles: KnownIssues = {};
 const knownSuggestions: KnownIssues = {};
 const knownTodo: KnownIssues = {};
 

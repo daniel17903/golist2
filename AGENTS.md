@@ -38,7 +38,12 @@
 - **i18n**: `apps/web/src/i18n/` — locale resolution (`resolveLocale.ts`), translations (`resources.ts`), `useI18n()`/module-level `t()`. Language auto-suggestion logic lives in `apps/web/src/domain/languageSuggestion.ts`.
 - **Domain logic**: `apps/web/src/domain/` (categories, sorting, input parsing, list stats) plus shared types in `packages/shared/src/domain/types.ts`.
 - **UI composition**: `apps/web/src/components/` (shared UI building blocks, including the `Modal.tsx` scaffold all dialogs build on: a bottom sheet with fixed title row + optional `pinned` input block and exactly ONE scroll area (`.modal__scroll`); `useKeyboardInset` writes `--keyboard-inset` and `--keyboard-offset-top`, which keep the sheet directly above the mobile keyboard and below `visualViewport.offsetTop` — never add a second `visualViewport` subscription) + `apps/web/src/hooks/` (one hook per feature: popup stack, toasts, dialogs, pull-to-refresh, back-gesture trap, item exit animation, share flow, app bootstrap).
-- **Styling**: `apps/web/src/styles.css`.
+- **Styling**: `apps/web/src/styles.css`. The visual design is **Brise** (dark blue, coral FAB, white tile text); its
+  colours are CSS variables on `:root` (`--paper`, `--tile`, `--bar`, `--pop`, `--fab-ink`, `--sheet`, `--field`, `--active`,
+  `--overlay`, `--note`, `--track`, `--label`, `--legal`, `--aqua`, `--yellow`, `--green`, `--danger`, `--late`, `--close`);
+  use the tokens instead of hex values. Main view (header with rainbow arcs, tile grid, bottom bar with FAB cut-out,
+  notes, "All done!" state) is Brise; the add/edit/todo/stats/create/join/invite/language dialogs are Brise sheets (`Modal.tsx`), drawer, settings, AI assistants and legal texts migrate in follow-up PRs. Item text rule: name 15px
+  (max. 2 lines), quantity 13px (1 line), icon 56px up to a 420px viewport and 64px above, tiles grow with their text.
 - **localStorage keys**: `golist.deviceId`, `golist.selectedListId`, `golist.listLastUsedAt` (when this device last
   opened each list; orders the lists drawer, never synced), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
 

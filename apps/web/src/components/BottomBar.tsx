@@ -25,15 +25,18 @@ const BottomBar = memo(function BottomBar({ onOpenDrawer, onAddItem, onShareList
         onClick={onOpenDrawer}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"
-            fill="currentColor"
-          />
+          <path d="M3 6h18M3 12h18M3 18h18" />
         </svg>
       </button>
       <button className="fab" type="button" onClick={onAddItem} aria-label={t("bottom.addItem")}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor" />
+        {/* "Cart" symbol: curved arrow + cart (Brise reference), no plus. */}
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <g>
+            <path d="M5 25l5-3.5 9 8 21-13-3-12" />
+            <circle cx="27" cy="36" r="3.7" />
+            <circle cx="39" cy="28.5" r="3.7" />
+          </g>
+          <path d="M5 16C7 5 19 5 25 16M25.8 9.5L25 16l-6.5-1" />
         </svg>
       </button>
       <div className="bottom-bar__actions-right">
@@ -66,10 +69,10 @@ const BottomBar = memo(function BottomBar({ onOpenDrawer, onAddItem, onShareList
         {showShareButton ? (
           <button className="bottom-icon" type="button" aria-label={t("bottom.shareList")} onClick={onShareList}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.03-.47-.09-.7l7.02-4.11c.54.5 1.25.81 2.07.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.03.47.09.7L8.91 9.81C8.37 9.31 7.66 9 6.84 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.82 0 1.53-.31 2.07-.81l7.12 4.19c-.05.2-.08.41-.08.62 0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3z"
-                fill="currentColor"
-              />
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
             </svg>
           </button>
         ) : null}

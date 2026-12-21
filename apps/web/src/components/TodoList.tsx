@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Item } from "@golist/shared/domain/types";
+import EmptyState from "./EmptyState";
 import { formatDueDate } from "../domain/dueDate";
 import { parseRecurrence } from "../domain/recurrence";
 import { describeRecurrence } from "../domain/recurrenceLabel";
@@ -109,11 +110,7 @@ const TodoRow = memo(function TodoRow({
       }}
       onClick={onClick}
     >
-      <span className="todo-item__checkbox" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none" />
-        </svg>
-      </span>
+      <span className="todo-item__checkbox" aria-hidden="true" />
       <span className="todo-item__content">
         <span className="todo-item__title">{item.name}</span>
         {metaParts.length > 0 ? (
@@ -141,6 +138,8 @@ const TodoRow = memo(function TodoRow({
 
 type TodoListProps = {
   items: Item[];
+  /** False until the first load from IndexedDB finished (no "All done!" flash before that). */
+  isLoaded: boolean;
   exitingItemIds: Set<string>;
   onExitComplete: (itemId: string) => void;
   longPressTriggeredRef: MutableRefObject<boolean>;
@@ -155,6 +154,7 @@ type TodoListProps = {
 
 const TodoList = memo(function TodoList({
   items,
+  isLoaded,
   exitingItemIds,
   onExitComplete,
   longPressTriggeredRef,
@@ -190,7 +190,7 @@ const TodoList = memo(function TodoList({
 
   return (
     <main className="todo-list" aria-label={t("todo.listLabel")}>
-      {items.length === 0 ? <p className="todo-list__empty">{t("todo.empty")}</p> : null}
+      {isLoaded && items.length === 0 ? <EmptyState hint={t("todo.empty")} /> : null}
       {groups.map((group) => (
         <section
           key={group.id}

@@ -446,6 +446,7 @@ const App = () => {
       {activeListType === "todo" ? (
         <TodoList
           items={visibleListItems}
+          isLoaded={isLoaded}
           onActivate={handleActivateTodo}
           exitingItemIds={exitingItemIds}
           onExitComplete={handleExitComplete}
@@ -459,6 +460,7 @@ const App = () => {
       ) : (
         <ItemGrid
           items={visibleListItems}
+          isLoaded={isLoaded}
           listId={activeListId}
           exitingItemIds={exitingItemIds}
           onExitComplete={handleExitComplete}

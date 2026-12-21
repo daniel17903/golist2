@@ -1,24 +1,35 @@
 :root {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
+  /* Dialogs, the drawer and the legal texts are still light sheets (they move
+     to Brise in follow-up PRs), so the base text colour stays dark; the main
+     view sets its own white text (header, tiles, todo rows, bar, notes). */
   color: #0b1f2a;
-  --item-size: 120px;
   --keyboard-inset: 0px;
   --keyboard-offset-top: 0px;
-  background: radial-gradient(
-    circle at bottom,
-    #e4b2d2 0%,
-    #bde5ee 30%,
-    #d8e8af 55%,
-    #f6f294 75%,
-    #005382 100%
-  );
-  min-height: 100svh;
-}
 
-@media (min-width: 421px) {
-  :root {
-    --item-size: 125px;
-  }
+  /* Brise tokens, see docs/design/brise/brise-reference.md §2 */
+  --paper: #244661;
+  --tile: #3c6382;
+  --bar: #18354e;
+  --pop: #ff8888;
+  --fab-ink: #0e2234;
+  --sheet: #284e6c;
+  --field: #1b3e59;
+  --active: #467191;
+  --overlay: #102a40ad;
+  --note: #12314a;
+  --track: #264a63;
+  --label: #d3e2ef;
+  --legal: #bdd0df;
+  --aqua: #b0fdff;
+  --yellow: #f9fe92;
+  --green: #d5feb5;
+  --danger: #ffaaa6;
+  --late: #ffb7b2;
+  --close: #ffffff13;
+
+  background: var(--paper);
+  min-height: 100svh;
 }
 
 * {
@@ -76,8 +87,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ece6f2;
-  box-shadow: 0 3px 10px rgba(44, 24, 79, 0.25);
+  background: var(--bar);
+  box-shadow: 0 6px 12px #0002;
   z-index: 65;
   pointer-events: none;
   transition: transform 120ms ease-out;
@@ -87,8 +98,8 @@ body {
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  border: 3px solid rgba(108, 82, 168, 0.25);
-  border-top-color: #6b52a8;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--aqua);
 }
 
 .pull-refresh-indicator--active .pull-refresh-indicator__ring {
@@ -140,24 +151,33 @@ body {
 }
 
 .title-edit input {
+  flex: 1;
   width: 100%;
   min-width: 0;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(4, 34, 49, 0.28);
-  color: #f3f8f6;
+  padding: 8px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  caret-color: var(--aqua);
+  font: inherit;
   font-size: 16px;
+  font-weight: 700;
   outline: none;
 }
 
 .title-edit input::placeholder {
-  color: rgba(243, 248, 246, 0.75);
+  color: var(--label);
 }
 
-.title-edit input:focus {
-  border-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+/* The caret alone is a weak focus cue: underline the row in aqua while editing. */
+.title-edit input:focus-visible {
+  box-shadow: 0 2px 0 var(--aqua);
+}
+
+.title-edit input::selection {
+  background: var(--active);
+  color: #ffffff;
 }
 
 .header-actions {
@@ -190,7 +210,7 @@ body {
 .backend-log-panel {
   position: fixed;
   right: 12px;
-  bottom: 72px;
+  bottom: calc(110px + env(safe-area-inset-bottom));
   width: min(460px, calc(100% - 24px));
   max-height: 220px;
   background: rgba(11, 31, 42, 0.9);
@@ -265,12 +285,21 @@ body {
 
 
 .bottom-icon svg,
-.fab svg,
 .drawer__item-icon svg,
 .drawer__delete svg,
 .drawer__settings svg {
   width: 22px;
   height: 22px;
+}
+
+.bottom-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.fab svg {
+  width: 46px;
+  height: 46px;
 }
 
 .add-panel {
@@ -281,16 +310,50 @@ body {
   /* Offset parent for the cards, see hooks/useGridLayoutAnimation.ts. */
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--item-size), var(--item-size)));
-  gap: 6px;
-  margin-top: 16px;
-  justify-content: center;
+  /* Up to 420px always 3 columns (320px must not scroll sideways), wider
+     (landscape, tablet, desktop) as many columns as fit at >= 120px. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The gap is also subtracted from the category headings' margins (below), so
+     heading spacing is 18px above / 8px below at every gap size. */
+  --grid-gap: 7px;
+  gap: var(--grid-gap);
+  padding: 0 10px;
+  color: #ffffff;
+  /* The pop-in (scale 1.06 + rotation) and the grid glide of the outer tiles reach past the
+     viewport edge for a few frames; without this the body (the scroller) gets a horizontal
+     scroll area at 320px. `clip` cuts at the padding box (= the viewport edge), so nothing
+     inside the screen is hidden, and it does not make the grid a scroll container. */
+  overflow-x: clip;
+}
+
+@media (min-width: 421px) {
+  .list-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    --grid-gap: 10px;
+  }
+}
+
+/* Very narrow phones (320px): trade list margin (10px -> 4px), column gap
+   (7px -> 4px) and the tile's side padding (3px -> 0) for text width, so that long
+   names and quantities keep showing at least as many characters as before the
+   redesign (measured per column, issue #419). */
+@media (max-width: 359px) {
+  .list-grid {
+    --grid-gap: 4px;
+    padding: 0 4px;
+  }
+
+  .list-grid .item-card {
+    padding: 8px 0;
+  }
 }
 
 /* Category heading: a full-width item of .list-grid, followed by its cards. */
 .category-heading {
   grid-column: 1 / -1;
-  margin: 18px 6px 8px;
+  /* Spec: 18px above, 8px below. The grid's row gap adds to both, so it is taken
+     off here (issue #410). */
+  margin: calc(18px - var(--grid-gap, 0px)) 6px calc(8px - var(--grid-gap, 0px));
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.25px;
@@ -299,21 +362,29 @@ body {
      light background and the dark Brise shell. */
 }
 
+/* No row gap above the first heading: it keeps the full 18px below the header. */
+.list-grid > .category-heading:first-child {
+  margin-top: 18px;
+}
+
+/* Item tile (Brise): flat, borderless, grows with its text (min-height instead
+   of a fixed height); all tiles of a row are equally tall via grid stretch. */
 .item-card {
-  background: rgba(2, 68, 97, 0.58);
+  background: var(--tile);
   border: none;
-  border-radius: 12px;
-  padding: 4px 4px 2px 4px;
+  border-radius: 17px;
+  /* 3px at the sides (reference: 6px) so that long names and quantities show at
+     least as many characters as before the redesign (text rule). */
+  padding: 8px 3px;
+  min-width: 0;
+  min-height: 111px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: var(--item-size);
-  width: var(--item-size);
   justify-content: center;
-  color: #f3f8f6;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  gap: 4px;
+  color: #ffffff;
   text-align: center;
-  overflow: hidden;
   transform-origin: center;
   transition: transform 110ms ease;
   user-select: none;
@@ -334,58 +405,64 @@ body {
 }
 
 
+/* Icon 56px up to a 420px viewport, 64px above (text rule of the reference). */
 .item-icon {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
+  flex: none;
   display: flex;
-  align-self: center;
+  align-items: center;
   justify-content: center;
-  flex-grow: 1;
-  flex-shrink: 1;
+  margin-bottom: 3px;
 }
 
 .item-icon img {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   filter: brightness(0) invert(1);
-  align-self: center;
+}
+
+@media (min-width: 421px) {
+  .item-icon,
+  .item-icon img {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 .item-text {
   display: flex;
-  align-items: center;
-  width: 100%;
-  overflow: hidden;
-  min-height: 0;
-  justify-content: center;
-
   flex-direction: column;
   align-items: center;
-  flex-grow: 1;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
+/* Name: 15px, at most two lines. Quantity: 13px, one line (ellipsis). */
 .item-name {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 640;
+  letter-spacing: -0.2px;
   line-height: 1.2;
   max-width: 100%;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .item-quantity {
   font-size: 13px;
-  opacity: 0.8;
+  font-weight: 500;
   line-height: 1.2;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-top: 2px;
 }
 
 @keyframes item-poof {
@@ -432,15 +509,16 @@ body {
 }
 
 .undo-toast {
-  background: rgba(11, 31, 42, 0.95);
-  color: #f3f8f6;
-  border-radius: 14px;
-  padding: 12px 14px;
+  background: var(--note);
+  color: #ffffff;
+  border-radius: 15px;
+  padding: 13px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+  box-shadow: 0 6px 26px #0003;
   pointer-events: auto;
 }
 
@@ -453,46 +531,49 @@ body {
 
 .undo-toast__action {
   border: none;
-  border-radius: 999px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #f3f8f6;
-  font-weight: 600;
+  background: transparent;
+  color: var(--aqua);
+  font: inherit;
+  font-weight: 700;
+  padding: 6px 4px;
   flex-shrink: 0;
 }
 
+/* Bottom bar with a round cut-out for the FAB (the bar's own safe-area
+   padding is added in the second .bottom-bar block below). */
 .bottom-bar {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 6px 18px 10px;
-  background: radial-gradient(circle at 50% 2px, transparent 33px, #005382 34px);
+  padding: 0 24px;
+  background: radial-gradient(circle at 50% 4px, transparent 39px, var(--bar) 40px);
+  color: #ffffff;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  height: 56px;
+  height: 62px;
   overflow: visible;
   z-index: 10;
 }
 
 .fab {
-  width: 60px;
-  height: 60px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  background: #005382;
-  font-size: 28px;
-  color: #ffffff;
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.2);
-  margin-top: 0;
+  border: none;
+  padding: 0;
+  background: var(--pop);
+  color: var(--fab-ink);
+  box-shadow: 0 6px 12px #0002;
   position: absolute;
+  top: 4px;
   left: 50%;
-  transform: translate(-50%, -24px);
+  transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 4px solid transparent;
 }
 
 .bottom-icon {
@@ -501,11 +582,26 @@ body {
   border-radius: 20px;
   border: none;
   background: transparent;
-  color: #f3f8f6;
-  font-size: 20px;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Line icons (menu, share, statistics, FAB cart). */
+.bottom-icon svg,
+.header-icon-button svg,
+.fab svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* After the shared rule above, so it wins: the cart is drawn thicker. */
+.fab svg {
+  stroke-width: 3.6;
 }
 
 /* ── Sheets (Brise): every dialog is a bottom sheet built by components/Modal.tsx ──
@@ -513,7 +609,7 @@ body {
    The backdrop keeps the sheet inside the area the user can see: its bottom edge is the top of the mobile
    keyboard (--keyboard-inset) and its top edge stays below the visual viewport's scroll offset
    (--keyboard-offset-top); both variables are written by hooks/useKeyboardInset.ts (the only visualViewport
-   subscription). Colour tokens come from :root (--sheet, --field, ...); the fallbacks are the Brise values. */
+   subscription).  Colour tokens come from :root (--sheet, --field, ...). */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -522,7 +618,7 @@ body {
   align-items: flex-end;
   justify-content: center;
   padding: calc(var(--keyboard-offset-top) + max(12px, env(safe-area-inset-top))) 0 var(--keyboard-inset);
-  background: var(--overlay, #102a40ad);
+  background: var(--overlay);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   transition: padding-bottom 220ms ease;
@@ -536,7 +632,7 @@ body {
   max-height: 100%;
   min-height: 0;
   padding-top: 18px;
-  background: var(--sheet, #284e6c);
+  background: var(--sheet);
   color: #ffffff;
   color-scheme: dark;
   /* No overflow clip here: nothing overlaps the rounded top corners, and the scroll area alone decides what is cut. */
@@ -577,7 +673,7 @@ body {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--close, #ffffff13);
+  background: var(--close);
   color: #ffffff;
   font-size: 22px;
   line-height: 1;
@@ -635,7 +731,7 @@ body {
 .modal__field > label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
 }
 
 .modal :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
@@ -645,7 +741,7 @@ body {
   padding: 11px 13px;
   border: none;
   border-radius: 12px;
-  background: var(--field, #1b3e59);
+  background: var(--field);
   color: #ffffff;
   font: inherit;
   /* 16px keeps iOS from zooming into the focused field. */
@@ -665,7 +761,7 @@ body {
 }
 
 .modal :where(input, textarea, select, button):focus-visible {
-  outline: 2px solid var(--aqua, #b0fdff);
+  outline: 2px solid var(--aqua);
   outline-offset: 0;
 }
 
@@ -686,7 +782,7 @@ body {
   padding: 12px 10px;
   border: none;
   border-radius: 14px;
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -698,8 +794,8 @@ body {
 /* Two side-by-side buttons: secondary left, primary right. Stacked: the primary one is marked explicitly. */
 .modal__actions:not(.modal__actions--stacked) > button:last-child:not(:only-child),
 .modal__actions > .primary-button {
-  background: var(--pop, #ff8888);
-  color: var(--fab-ink, #0e2234);
+  background: var(--pop);
+  color: var(--fab-ink);
 }
 
 .modal__actions > button:disabled {
@@ -712,7 +808,7 @@ body {
   padding: 8px 0;
   border: none;
   background: transparent;
-  color: var(--aqua, #b0fdff);
+  color: var(--aqua);
   font-size: 14px;
   font-weight: 700;
 }
@@ -723,7 +819,7 @@ body {
 
 .modal .text-button--danger,
 .modal__body .text-button--danger {
-  color: var(--danger, #ffaaa6);
+  color: var(--danger);
 }
 
 /* Danger text on the secondary (tile) button would miss the contrast minimum; the label says what it does. */
@@ -747,7 +843,7 @@ body {
 
 .invite-landing .invite-landing__note {
   font-size: 14px;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
 }
 
 .visually-hidden {
@@ -773,7 +869,7 @@ body {
   min-height: 44px;
   padding: 12px 10px;
   border-radius: 14px;
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -782,7 +878,7 @@ body {
 .join-list__paste-error {
   margin: 0;
   font-size: 13px;
-  color: var(--danger, #ffaaa6);
+  color: var(--danger);
 }
 
 /* Segment choice (list type): inside sheets only; the header's rename mode keeps its own look. */
@@ -791,7 +887,7 @@ body {
   gap: 3px;
   padding: 4px;
   border-radius: 15px;
-  background: var(--field, #1b3e59);
+  background: var(--field);
 }
 
 .modal .list-type-toggle__option {
@@ -805,8 +901,8 @@ body {
 }
 
 .modal .list-type-toggle__option--active {
-  background: var(--active, #467191);
-  color: var(--aqua, #b0fdff);
+  background: var(--active);
+  color: var(--aqua);
   font-weight: 650;
 }
 
@@ -1083,7 +1179,7 @@ body {
 }
 
 .legal-modal__content a {
-  color: var(--aqua, #b0fdff);
+  color: var(--aqua);
 }
 
 .legal-modal__content h1,
@@ -1120,7 +1216,7 @@ body {
   gap: 4px;
   flex: 0 0 auto;
   border-radius: 17px;
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   box-shadow: none;
   color: #ffffff;
   animation: item-pop-dialog 220ms ease-out;
@@ -1128,7 +1224,7 @@ body {
 
 /* Duplicate hint: same tile, the warning text in yellow. */
 .item-card--duplicate .item-warning {
-  color: var(--yellow, #f9fe92);
+  color: var(--yellow);
 }
 
 .item-warning {
@@ -1187,17 +1283,54 @@ body {
 }
 
 .app {
-  padding: 16px 14px calc(112px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(112px + env(safe-area-inset-bottom));
 }
 
+/* Header: stays at the top while the list scrolls. The rainbow arcs are a
+   non-clickable pseudo-element behind the title (reference: radial-gradient
+   around the header's bottom-right corner, faded out downwards). */
 .app__header {
-  color: #f3f8f6;
-  margin-bottom: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  isolation: isolate;
+  background: var(--paper);
+  color: #ffffff;
+  padding: 22px 16px 2px;
+  margin-bottom: 0;
+}
+
+.app__header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent 71px,
+    #feb0ff 72px 76px,
+    transparent 77px 81px,
+    var(--aqua) 82px 86px,
+    transparent 87px 91px,
+    var(--green) 92px 96px,
+    transparent 97px 101px,
+    var(--yellow) 102px 106px,
+    transparent 107px
+  );
+  mask-image: linear-gradient(black, transparent 99%);
+}
+
+/* Rename mode: plain row "Title │ Save" with the type switch below it. */
+.app__header--editing {
+  padding: 12px 16px;
+}
+
+.app__header--editing::before {
+  display: none;
 }
 
 .header-card {
-  border-radius: 18px;
-  padding: 10px 2px;
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -1209,7 +1342,11 @@ body {
 }
 
 .title-button {
-  font-size: 24px;
+  font-family: inherit;
+  font-size: 25px;
+  font-weight: 720;
+  letter-spacing: -0.9px;
+  line-height: 1.2;
   max-width: 100%;
   min-width: 0;
 }
@@ -1222,8 +1359,21 @@ body {
   align-items: center;
 }
 
-.title-edit input {
+.title-edit__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
+}
+
+.title-edit__save {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--aqua);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 0 8px 4px;
 }
 
 .header-chip-button {
@@ -1235,12 +1385,13 @@ body {
 }
 
 .header-icon-button {
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 999px;
-  background: rgba(4, 34, 49, 0.28);
-  color: #f3f8f6;
-  width: 34px;
-  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bar);
+  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1248,8 +1399,8 @@ body {
 }
 
 .header-icon-button svg {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
 }
 
 .list-stats-modal__body {
@@ -1279,7 +1430,7 @@ body {
   gap: 10px;
   padding: 13px;
   border-radius: 15px;
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   color: #ffffff;
 }
 
@@ -1315,11 +1466,11 @@ body {
 
 .list-stats-modal__top-items li strong {
   flex: none;
-  color: var(--aqua, #b0fdff);
+  color: var(--aqua);
 }
 
 .list-stats-modal__avg-frequency {
-  color: var(--label, #d3e2ef);
+  color: var(--label);
   font-size: 12px;
   font-weight: 400;
   line-height: 1.45;
@@ -1327,7 +1478,7 @@ body {
 
 .list-stats-modal__last-bought {
   margin: 6px 6px 0;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
   font-size: 14px;
 }
 
@@ -1369,12 +1520,14 @@ body {
 .connection-badge__tooltip {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
+  /* Floats above the FAB (which rises 30px over the bar), not over it. */
+  bottom: calc(100% + 54px);
   min-width: 180px;
   max-width: 220px;
   border-radius: 10px;
-  background: rgba(11, 31, 42, 0.95);
-  color: #f3f8f6;
+  background: var(--note);
+  color: #ffffff;
+  box-shadow: 0 6px 26px #0003;
   font-size: 12px;
   line-height: 1.35;
   padding: 8px 10px;
@@ -1410,15 +1563,15 @@ body {
 }
 
 .connection-icon--online { color: #66f57f; }
-.connection-icon--offline { color: #f6f294; }
+.connection-icon--offline { color: var(--yellow); }
 .connection-icon--unknown { color: #ffd980; }
 
 .connection-spinner {
   width: 15px;
   height: 15px;
   border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  border-top-color: #f3f8f6;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--aqua);
   animation: spin 0.8s linear infinite;
 }
 
@@ -1427,7 +1580,7 @@ body {
 .app-toast-stack {
   position: fixed;
   left: 50%;
-  bottom: calc(134px + env(safe-area-inset-bottom));
+  bottom: calc(176px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(460px, calc(100% - 24px));
   display: flex;
@@ -1439,34 +1592,39 @@ body {
 
 .app-toast {
   pointer-events: auto;
-  border-radius: 14px;
-  padding: 10px 12px;
-  color: #f3f8f6;
+  border-radius: 15px;
+  padding: 13px;
+  color: #ffffff;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: rgba(11, 31, 42, 0.95);
+  background: var(--note);
+  box-shadow: 0 6px 26px #0003;
 }
 
-.app-toast--error { background: rgba(110, 22, 33, 0.95); }
+.app-toast--error { box-shadow: inset 4px 0 var(--danger), 0 6px 26px #0003; }
 
 .app-toast__text { min-width: 0; overflow-wrap: anywhere; }
 .app-toast__close {
   border: none;
-  border-radius: 999px;
-  padding: 5px 10px;
-  background: rgba(255, 255, 255, 0.18);
-  color: inherit;
+  background: transparent;
+  color: var(--aqua);
+  font: inherit;
+  font-weight: 700;
+  padding: 5px 4px;
 }
 
+/* Notes float 110px above the bottom edge (above the bar). */
 .undo-toast-stack {
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  width: min(420px, calc(100% - 24px));
 }
 
 .bottom-bar {
-  padding-bottom: calc(14px + env(safe-area-inset-bottom));
-  height: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(62px + env(safe-area-inset-bottom));
 }
 
 .bottom-bar__actions-right {
@@ -1537,38 +1695,9 @@ body {
 }
 
 @media (max-width: 420px) {
-  .list-grid {
-    grid-template-columns: repeat(3, minmax(110px, 1fr));
-    width: 100%;
-    justify-content: stretch;
-  }
-
-  .list-grid .item-card {
-    width: 100%;
-    min-width: 110px;
-    height: auto;
-    aspect-ratio: 1 / 1;
-  }
-
-  .list-grid .item-icon,
-  .list-grid .item-icon img {
-    width: 56px;
-    height: 56px;
-  }
-
-  .app {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-
-  .title-button {
-    font-size: 21px;
-  }
-
   .title-edit {
     grid-template-columns: minmax(0, 1fr);
   }
-
 
   .drawer {
     width: min(336px, 88vw);
@@ -1577,27 +1706,34 @@ body {
 
 /* ── List type picker (create list dialog + header rename mode) ── */
 
+/* Segment choice (Brise): equal-width segments, active one in --active with
+   aqua bold text; the container brings its own dark background so it reads on
+   both the dark header and the (still light) create-list dialog. */
 .list-type-toggle {
-  display: inline-flex;
-  border-radius: 999px;
-  background: rgba(47, 36, 51, 0.08);
-  padding: 3px;
-  gap: 2px;
+  display: flex;
+  border-radius: 15px;
+  background: var(--field);
+  padding: 4px;
+  gap: 3px;
 }
 
 .list-type-toggle__option {
+  flex: 1;
   border: none;
   background: transparent;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 14px;
-  color: #2f2433;
+  border-radius: 11px;
+  padding: 10px 3px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: #ffffff;
   cursor: pointer;
 }
 
 .list-type-toggle__option--active {
-  background: #005382;
-  color: #f3f8f6;
+  background: var(--active);
+  color: var(--aqua);
+  font-weight: 650;
 }
 
 .title-edit {
@@ -1606,7 +1742,6 @@ body {
 
 .title-edit .list-type-toggle {
   margin-top: 8px;
-  background: rgba(255, 255, 255, 0.5);
 }
 
 /* ── Todo list (todo-type lists, ported from DoList) ── */
@@ -1614,8 +1749,8 @@ body {
 .todo-list {
   display: flex;
   flex-direction: column;
-  margin-top: 16px;
-  padding: 0;
+  padding: 0 10px;
+  color: #ffffff;
 }
 
 /* Due-date groups: heading + rows (the rows keep the base look in .todo-item below). */
@@ -1627,20 +1762,16 @@ body {
   color: #fff;
 }
 
-.todo-group:first-child .todo-group__title {
-  margin-top: 4px;
-}
-
 .todo-group--overdue .todo-group__title {
   color: var(--late, #ffb7b2);
 }
 
 .todo-group--today .todo-group__title {
-  color: var(--aqua, #b0fdff);
+  color: var(--aqua);
 }
 
 .todo-group--tomorrow .todo-group__title {
-  color: var(--yellow, #f9fe92);
+  color: var(--yellow);
 }
 
 .todo-group__rows {
@@ -1649,26 +1780,68 @@ body {
   gap: 8px;
 }
 
-.todo-list__empty {
-  margin: 24px 0;
+/* "All done!" state of an empty shopping or todo list. */
+.empty-state {
+  grid-column: 1 / -1;
   text-align: center;
-  color: #0b1f2a;
-  opacity: 0.7;
+  padding: 150px 20px 0;
+  color: #ffffff;
+  /* Fades in after a short delay so a list that is only briefly empty while its
+     items hydrate (issue #364) does not flash "All done!". */
+  animation: empty-state-in 200ms ease-out 200ms both;
+}
+
+@keyframes empty-state-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state {
+    animation: none;
+  }
+}
+
+.empty-state svg {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 14px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.empty-state__title {
+  margin: 2px 0 14px;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+
+.empty-state__hint {
+  margin: 0;
+  line-height: 1.55;
 }
 
 .todo-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   width: 100%;
   border: none;
   text-align: left;
   font: inherit;
-  background: rgba(2, 68, 97, 0.58);
-  color: #f3f8f6;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 14px 16px;
+  background: var(--tile);
+  color: #ffffff;
+  border-radius: 15px;
+  min-height: 73px;
+  padding: 13px 15px;
   transition: transform 110ms ease;
   touch-action: manipulation;
 }
@@ -1716,16 +1889,10 @@ body {
 
 .todo-item__checkbox {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.todo-item__checkbox svg {
-  width: 26px;
-  height: 26px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
 }
 
 .todo-item__content {
@@ -1746,7 +1913,7 @@ body {
   font-size: 12px;
   font-weight: 400;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.8);
+  color: #ffffff;
   overflow-wrap: anywhere;
 }
 
@@ -1761,7 +1928,7 @@ body {
 /* ── Todo stats (ported from DoList) ── */
 .stats-empty {
   margin: 4px 0;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
 }
 
 /* Stats Cards Layout */
@@ -1772,7 +1939,7 @@ body {
 }
 
 .stats-card {
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   border-radius: 16px;
   padding: 16px;
 }
@@ -1801,7 +1968,7 @@ body {
 
 .stats-row__label {
   font-size: 13px;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
   min-width: 88px;
   flex-shrink: 0;
   display: flex;
@@ -1817,7 +1984,7 @@ body {
 .stats-row__bar-wrap {
   flex: 1;
   height: 6px;
-  background: var(--track, #264a63);
+  background: var(--track);
   border-radius: 10px;
   overflow: hidden;
   min-width: 40px;
@@ -1830,16 +1997,16 @@ body {
 }
 
 .stats-row__bar--last-week {
-  background: var(--aqua, #b0fdff);
+  background: var(--aqua);
 }
 
 .stats-row__bar--this-week {
-  background: var(--green, #d5feb5);
+  background: var(--green);
 }
 
 .stats-row__bar--next-week,
 .stats-row__bar--overall {
-  background: var(--aqua, #b0fdff);
+  background: var(--aqua);
 }
 
 .stats-row__value {
@@ -1864,7 +2031,7 @@ body {
 
 .assignee-suggestions__option {
   border: none;
-  background: var(--tile, #3c6382);
+  background: var(--tile);
   color: #ffffff;
   border-radius: 999px;
   padding: 8px 14px;
@@ -1872,8 +2039,8 @@ body {
 }
 
 .assignee-suggestions__option--active {
-  background: var(--active, #467191);
-  color: var(--aqua, #b0fdff);
+  background: var(--active);
+  color: var(--aqua);
   font-weight: 650;
 }
 
@@ -1936,16 +2103,16 @@ body {
 }
 
 .recurrence-input__toggle-checkbox:checked + .recurrence-input__toggle-track {
-  background: var(--aqua, #b0fdff);
+  background: var(--aqua);
 }
 
 .recurrence-input__toggle-checkbox:checked + .recurrence-input__toggle-track .recurrence-input__toggle-knob {
   left: 19px;
-  background: var(--fab-ink, #0e2234);
+  background: var(--fab-ink);
 }
 
 .recurrence-input__toggle-checkbox:focus-visible + .recurrence-input__toggle-track {
-  outline: 2px solid var(--aqua, #b0fdff);
+  outline: 2px solid var(--aqua);
   outline-offset: 2px;
 }
 
@@ -1972,7 +2139,7 @@ body {
   gap: 3px;
   padding: 4px;
   border-radius: 15px;
-  background: var(--field, #1b3e59);
+  background: var(--field);
   font-size: 13px;
 }
 
@@ -1989,13 +2156,13 @@ body {
 }
 
 .recurrence-input__anchor label:has(input:checked) {
-  background: var(--active, #467191);
-  color: var(--aqua, #b0fdff);
+  background: var(--active);
+  color: var(--aqua);
   font-weight: 650;
 }
 
 .recurrence-input__anchor label:has(input:focus-visible) {
-  outline: 2px solid var(--aqua, #b0fdff);
+  outline: 2px solid var(--aqua);
 }
 
 .modal__body .recurrence-input__anchor input[type="radio"] {
@@ -2024,7 +2191,7 @@ body {
 .ai-connectors__heading {
   font-size: 12px;
   font-weight: 600;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
 }
 
 .ai-connectors__hint {
@@ -2036,7 +2203,7 @@ body {
 
 .ai-connectors__error {
   margin: 0;
-  color: var(--danger, #ffaaa6);
+  color: var(--danger);
   font-size: 14px;
 }
 
@@ -2072,7 +2239,7 @@ body {
 }
 
 .ai-connectors__item-text span {
-  color: var(--label, #d3e2ef);
+  color: var(--label);
 }
 
 .ai-connectors__item-actions {
@@ -2099,7 +2266,7 @@ body {
 .ai-connectors__scope legend {
   font-size: 12px;
   font-weight: 600;
-  color: var(--label, #d3e2ef);
+  color: var(--label);
   padding: 0;
   margin-bottom: 4px;
 }
@@ -2117,7 +2284,7 @@ body {
   border: none;
   width: 18px;
   height: 18px;
-  accent-color: var(--aqua, #b0fdff);
+  accent-color: var(--aqua);
 }
 
 .ai-connectors__lists {

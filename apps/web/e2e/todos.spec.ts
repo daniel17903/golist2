@@ -133,8 +133,9 @@ test.describe("todo lists", () => {
     await expect(app.todoRow("Dust shelves")).toHaveCount(0);
     await expect(app.undoToast('"Dust shelves" completed.')).toBeVisible();
 
-    // Tabbing from the name input to the type toggle keeps the edit mode open.
+    // Tabbing from the name input over the Save button to the type toggle keeps the edit mode open.
     await app.listTitle.click();
+    await app.page.keyboard.press("Tab");
     await app.page.keyboard.press("Tab");
     await app.page.keyboard.press("Tab");
     await expect(app.page.getByRole("radio", { name: "Shopping list" })).toBeVisible();

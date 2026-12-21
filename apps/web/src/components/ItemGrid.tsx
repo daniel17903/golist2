@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useMemo, useRef, type MouseEvent, type MutableRefObject } from "react";
 import type { Item } from "@golist/shared/domain/types";
+import EmptyState from "./EmptyState";
 import CategoryHeading from "./CategoryHeading";
 import ItemCard from "./ItemCard";
 import { groupItemsByCategory } from "../domain/categoryGroups";
@@ -7,6 +8,8 @@ import { useGridLayoutAnimation } from "../hooks/useGridLayoutAnimation";
 
 type ItemGridProps = {
   items: Item[];
+  /** False until the first load from IndexedDB finished (no "All done!" flash before that). */
+  isLoaded: boolean;
   listId: string | undefined;
   exitingItemIds: Set<string>;
   onExitComplete: (itemId: string) => void;
@@ -20,6 +23,7 @@ type ItemGridProps = {
 
 const ItemGrid = memo(function ItemGrid({
   items,
+  isLoaded,
   listId,
   exitingItemIds,
   onExitComplete,
@@ -54,6 +58,7 @@ const ItemGrid = memo(function ItemGrid({
 
   return (
     <main ref={gridRef} className="list-grid">
+      {isLoaded && items.length === 0 ? <EmptyState /> : null}
       {groups.map((group) => (
         <Fragment key={group.categoryId}>
           <CategoryHeading categoryId={group.categoryId} />
