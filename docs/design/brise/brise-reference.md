@@ -308,13 +308,13 @@ Abweichungen (in `brise-reference.html` umgesetzt):
    (`.add-dialog .item-icon`: `clamp(42px, 16vw, 60px)`, also 60px ab 375px Breite, 57,6px bei 360px, 51,2px bei 320px), die Referenz nutzt `clamp(42px, 16cqw, 60px)`
    (Vorschau: 37px; Entscheidung 4).
 10. **Kategorie-Überschriften** folgen den Kategorie-IDs der App (Entscheidung 1), nicht der Vorschau: statt „Obst & Gemüse · Kühlregal · Brot & Vorrat“ zeigt die Referenz
-    „Obst & Gemüse · Brot & Backwaren · Kühlregal · Getreide & Nudeln · Getränke“; innerhalb einer Kategorie sortiert die App nach Name (Käse, Milch, Sahne statt Milch, Sahne, Käse).
+    „Obst & Gemüse · Brot & Backwaren · Kühlregal · Getreide, Nudeln & Nüsse · Getränke“; innerhalb einer Kategorie sortiert die App nach Name (Käse, Milch, Sahne statt Milch, Sahne, Käse).
 
 Entscheidungen des Koordinators zu den früher offenen Punkten (verbindlich):
 
 1. **Kategorie-Überschriften:** **eine Überschrift pro Kategorie-ID** in der bestehenden Reihenfolge `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4,
    Getreide 5, Gewürze/Konserven 6, Süßes/Snacks 7, Getränke 8, Haushalt 9, TK 10, Sonstiges 11). Die **Sortierung bleibt unverändert**. Neue i18n-Strings de/en/es pro Kategorie;
-   de-Labels: `fruitsVegetables` „Obst & Gemüse“, `bread` „Brot & Backwaren“, `milkCheese` „Kühlregal“, `meatFish` „Fleisch & Fisch“, `cereals` „Getreide & Nudeln“,
+   de-Labels: `fruitsVegetables` „Obst & Gemüse“, `bread` „Brot & Backwaren“, `milkCheese` „Kühlregal“, `meatFish` „Fleisch & Fisch“, `cereals` „Getreide, Nudeln & Nüsse“ (so in der App seit #411: die Kategorie enthält auch Nüsse),
    `spicesCanned` „Gewürze & Konserven“, `sweetsSnacks` „Süßes & Snacks“, `beverages` „Getränke“, `household` „Haushalt“, `convenienceProductFrozen` „Tiefkühl & Fertiggerichte“,
    `other` „Sonstiges“ (Kategorien vorher im Mapping prüfen und passend formulieren). Leere Kategorien entfallen. Die Referenz zeigt deshalb eine bewusste Abweichung von der
    Vorschau-Reihenfolge (Abweichung 10).

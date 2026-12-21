@@ -26,8 +26,8 @@
   screenshots, diff-% and layout measurements (overflow, clipped text, dialog vs. keyboard) to `apps/web/test-results/visual/`
   (`report.md`). `views.ts` maps each reference view to an app state and is extended by later redesign PRs;
   `npm run test:visual:baseline -w apps/web` records real `toHaveScreenshot` baselines (only for the final design).
-  The simulated mobile keyboard there is not a real keyboard. `reuseExistingServer` is on: two runs at once share (and kill) each other's servers, so
-  give concurrent runs their own `VISUAL_BACKEND_PORT` / `VISUAL_WEB_PORT`.
+  The simulated mobile keyboard there is not a real keyboard. Ports come from `e2e/support/ports.ts` like the E2E suite (per checkout; `E2E_WEB_PORT` / `E2E_BACKEND_PORT`
+  override); servers are reused only with `E2E_REUSE_SERVER=1`.
 - Root `package.json` is a workspace manifest; run workspace commands with `-w apps/web` or `-w apps/backend`, or use root aliases like `npm run dev:web` and `npm run dev:backend`.
 
 ## Project snapshot (web app)
@@ -120,7 +120,7 @@
 - `npm run build -w apps/web`
 - `npm run test -w apps/web` (unit tests + sync simulation scenarios; `test:unit` / `test:sim` run one of them)
 - `npm run test:visual -w apps/web` — Brise visual comparison against `docs/design/brise/brise-reference.html` (on demand; needs a
-  Chromium via `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, runs ~200 cases in ~3 min with 4 workers; own ports 3101/4174)
+  Chromium via `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, runs ~200 cases in ~3 min with 4 workers; ports as the E2E suite)
 - `npm run test:sync-fuzz -w apps/web` — randomized multi-device sync fuzzing, **on demand only** (not in CI, not scheduled)
 - `eval "$(scripts/local-postgres.sh)"` — start a throwaway local Postgres and export `PG*` (enables repository + differential tests and `E2E_BACKEND=postgres`)
 - `npm run db:migrate -w apps/backend`

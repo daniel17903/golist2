@@ -55,6 +55,9 @@ Tastaturfläche (300px, ≈ 35 % der Pixel bei 390×844) als „gleich“; ohne 
 
 (Leere Zellen „–“: Ansicht ist für diesen Viewport nicht definiert; Querformat nur für Listen, Hinzufügen-Dialog und Drawer, iPad/Desktop nur für 30–33.)
 
+**Stand nach der Messung:** Kategorie-Überschriften (#411) und die Port-Ableitung der E2E-Suite (#420) kamen erst danach in `main`. Die Tabelle bleibt der Stand vor dem Redesign
+(`b030779`); mit den Überschriften liegt Ansicht 7 heute bei 91,6 % (320×568) bzw. 89,3 % (390×844), weil sie in der App andere Abstände/Farben haben als in der Referenz.
+
 ## Beobachtungen
 
 **Gemessen**
@@ -79,7 +82,7 @@ Tastaturfläche (300px, ≈ 35 % der Pixel bei 390×844) als „gleich“; ohne 
 - Hintergrund: Farbverlauf (rosa → blau → gelb → petrol) statt flachem `#244661`; Kacheln halbtransparent mit inset-Rahmen statt flach `#3c6382`; Kachelradius 12px statt 17px.
 - Kopf: Titel 24px (21px unter 420px) statt 25px, runder Statistik-Button mit Rand statt gefülltem `--bar`-Kreis, kein Regenbogen.
 - Leiste: flache blaue Leiste mit runder Plus-FAB statt Aussparung + Koralle-FAB mit „Wagen“-Symbol.
-- Einkauf: keine Kategorie-Überschriften (die Referenz zeigt eine pro Kategorie-ID in der Reihenfolge von `categoryOrderById`, Entscheidung 1); Artikel nach Kategorie, dann **alphabetisch** sortiert (die Referenz folgt dem). To-dos: eine flache Liste statt Gruppen
+- Einkauf: (zur Messzeit) keine Kategorie-Überschriften (die Referenz zeigt eine pro Kategorie-ID in der Reihenfolge von `categoryOrderById`, Entscheidung 1); Artikel nach Kategorie, dann **alphabetisch** sortiert (die Referenz folgt dem). To-dos: eine flache Liste statt Gruppen
   Überfällig/Heute/Morgen/Ohne Fälligkeit, Datum in jeder Zeile, keine Punkte „N P.“ in der Zeile.
 - Dialoge: hell (`#f7f1f5`, zentriert, Radius 28px) statt dunkle, unten angedockte Sheets mit Schließen-Kreis.
 - Desktop: kein dauerhaftes Listenmenü, Menü-Button bleibt (Ansichten 32/33 ≈ 86–88 % Diff); iPad ohne breiteres Raster-Layout.
