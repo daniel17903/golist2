@@ -103,6 +103,7 @@ test.describe("todo lists", () => {
           const target = event.target;
           if (target instanceof HTMLElement && target.classList.contains("todo-item")) {
             Reflect.set(window, "__todoExitStart", {
+              measured: target.style.getPropertyValue("--todo-exit-height"),
               maxHeight: getComputedStyle(target).maxHeight,
               height: target.getBoundingClientRect().height,
             });
@@ -115,8 +116,12 @@ test.describe("todo lists", () => {
     await expect(row).toHaveCount(0);
 
     const start = await app.page.evaluate(() => Reflect.get(window, "__todoExitStart"));
-    expect(parseFloat(start.maxHeight)).toBeCloseTo(height, 0);
-    expect(start.height).toBeCloseTo(height, 0);
+    // The measured start height is exactly the row's height ...
+    expect(parseFloat(start.measured)).toBeCloseTo(height, 0);
+    // ... and the first frame is not clamped (the old fixed 80px start): `animationstart` may
+    // already be a few percent into the 220 ms animation on a busy machine, hence the tolerance.
+    expect(parseFloat(start.maxHeight)).toBeGreaterThan(height * 0.9);
+    expect(start.height).toBeGreaterThan(height * 0.9);
   });
 
   test("todos can be completed and the list type switched with the keyboard", async ({ app }) => {
