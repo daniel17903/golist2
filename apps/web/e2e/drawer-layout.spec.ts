@@ -398,6 +398,7 @@ test.describe("phone in landscape (844x390)", () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
   test("keeps the phone margins, fills the width with columns and scrolls the drawer inside", async ({ app }) => {
+    test.slow(); // creates four lists through the UI
     await seedItems(app, Array.from({ length: 14 }, (_, index) => ({ name: `Item ${index + 1}` })));
     await app.reload();
     await expect(app.itemCards).toHaveCount(14);
@@ -431,6 +432,7 @@ test.describe("phone in landscape (844x390)", () => {
     test.use({ hasTouch: true });
 
     test("a vertical swipe scrolls the list area of the open drawer", async ({ app }) => {
+      test.slow(); // creates four lists through the UI
       for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
         await app.createList(name);
       }
