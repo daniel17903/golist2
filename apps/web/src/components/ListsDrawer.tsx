@@ -53,6 +53,7 @@ const getCurrentTimestamp = () => Date.now();
 // The permanent column never closes, so its "Updated ..." labels are
 // refreshed on a timer instead of when the drawer opens.
 const LABEL_REFRESH_MS = 60_000;
+const CONFIRM_DELETE_TIMEOUT_MS = 8_000;
 
 const ListsDrawer = memo(function ListsDrawer({
   permanent = false,
@@ -84,6 +85,13 @@ const ListsDrawer = memo(function ListsDrawer({
   if ((isOpen || isDragging) && !isShown) {
     setIsShown(true);
   }
+  // Becoming the permanent column unmounts the overlay mid-flight: no
+  // transitionend or drag end will reset these, so drop them here (otherwise
+  // shrinking the window again would leave the closed drawer subscribed to items).
+  if (permanent && (isShown || isDragging)) {
+    setIsShown(false);
+    setIsDragging(false);
+  }
   // The permanent column is always visible, so it always follows the items.
   const items = useStore((s) => (isShown || permanent ? s.items : noItems));
 
@@ -103,6 +111,14 @@ const ListsDrawer = memo(function ListsDrawer({
   // follows the live recency (the active list moves to the top when picked).
   const orderLastUsedAt = permanent ? liveLastUsedAt : shownLastUsedAt;
   const sortedLists = useMemo(() => sortListsByLastUsed(lists, orderLastUsedAt), [lists, orderLastUsedAt]);
+
+  // The delete confirmation of the always-visible column would otherwise stay
+  // armed (and red) until the next tap; it falls back after a few seconds.
+  useEffect(() => {
+    if (!permanent || confirmDeleteListId === null) {return;}
+    const timer = window.setTimeout(() => setConfirmDeleteListId(null), CONFIRM_DELETE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [permanent, confirmDeleteListId]);
 
   const [, setLabelClock] = useState(0);
   useEffect(() => {
@@ -258,7 +274,10 @@ const ListsDrawer = memo(function ListsDrawer({
                 <button
                   type="button"
                   className={`drawer__item-button ${isActive ? "drawer__item-button--active" : ""}`}
-                  onClick={() => onSelectList(list.id)}
+                  onClick={() => {
+                    setConfirmDeleteListId(null);
+                    onSelectList(list.id);
+                  }}
                 >
                   <span className="drawer__item-icon" aria-hidden="true" data-list-type={listType}>
                     <svg viewBox="0 0 24 24">

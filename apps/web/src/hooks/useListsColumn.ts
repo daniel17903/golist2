@@ -5,16 +5,23 @@ import { useSyncExternalStore } from "react";
 // breakpoint is repeated in styles.css (`--lists-column-width`), keep both in sync.
 export const LISTS_COLUMN_QUERY = "(min-width: 1024px)";
 
-const subscribe = (onChange: () => void) => {
-  if (typeof window.matchMedia !== "function") {
-    return () => {};
+// One MediaQueryList for the whole app: getSnapshot runs on every render of the
+// root component, and `matches` stays live on the same object.
+let query: MediaQueryList | null | undefined;
+const getQuery = () => {
+  if (query === undefined) {
+    query = typeof window.matchMedia === "function" ? window.matchMedia(LISTS_COLUMN_QUERY) : null;
   }
-  const query = window.matchMedia(LISTS_COLUMN_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+  return query;
 };
 
-const getSnapshot = () => typeof window.matchMedia === "function" && window.matchMedia(LISTS_COLUMN_QUERY).matches;
+const subscribe = (onChange: () => void) => {
+  const list = getQuery();
+  list?.addEventListener("change", onChange);
+  return () => list?.removeEventListener("change", onChange);
+};
+
+const getSnapshot = () => getQuery()?.matches ?? false;
 
 const getServerSnapshot = () => false;
 

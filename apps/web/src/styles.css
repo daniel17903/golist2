@@ -2266,6 +2266,8 @@ body {
 }
 
 .app--lists-column .app-toast-stack,
+.app--lists-column .undo-toast-stack,
+.app--lists-column .sync-toast,
 .app--lists-column .pull-refresh-indicator {
   left: calc(50% + var(--lists-column-width) / 2);
 }

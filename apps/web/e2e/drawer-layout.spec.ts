@@ -229,6 +229,7 @@ test.describe("permanent lists column (desktop)", () => {
     await app.drawer.getByRole("button", { name: "Privacy policy" }).click();
     await expect(app.page.getByRole("dialog")).toBeVisible();
     await app.page.goBack();
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
 
     await app.drawer.getByRole("button", { name: "Join list" }).click();
     await expect(app.page.getByRole("dialog").getByRole("heading", { name: "Join shared list" })).toBeVisible();
@@ -281,6 +282,32 @@ test.describe("permanent lists column (desktop)", () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("aside.drawer--permanent")).toBeVisible();
+  });
+
+  test("the delete confirmation of the column falls back by itself and when another list is picked", async ({ app }) => {
+    await app.createList("Old list");
+    await app.page.clock.install();
+    const trash = app.drawer.getByRole("button", { name: "Delete: Shopping list" });
+    await trash.click();
+    await expect(app.drawer.getByText('Tap again to delete "Shopping list".')).toBeVisible();
+    await app.page.clock.fastForward(9_000);
+    await expect(app.drawer.getByText(/Tap again to delete/)).toHaveCount(0);
+    await expect(trash).toBeVisible();
+
+    // Picking a list disarms the confirmation as well.
+    await trash.click();
+    await expect(app.drawer.getByRole("button", { name: "Confirm delete: Shopping list" })).toBeVisible();
+    await drawerRow(app, "Old list").locator(".drawer__item-button").click();
+    await expect(app.drawer.getByText(/Tap again to delete/)).toHaveCount(0);
+  });
+
+  test("toasts centre on the content area next to the column", async ({ app }) => {
+    await app.addItem("Milk");
+    await app.checkOff("Milk");
+    const toast = app.page.locator(".undo-toast").first();
+    await expect(toast).toBeVisible();
+    const toastBox = await box(toast);
+    expect(toastBox.x + toastBox.width / 2).toBeCloseTo(282 + (1280 - 282) / 2, 0);
   });
 
   test("lists fill the content area with auto-fill columns and keep the 24px margin", async ({ app }) => {
@@ -349,14 +376,54 @@ test.describe("phone in landscape (844x390)", () => {
     expect((await style(app.page.locator(".app__header"), ["padding-left"]))["padding-left"]).toBe("16px");
     await expect(app.page.locator("aside.drawer--permanent")).toHaveCount(0);
 
-    // The drawer fits the short viewport: settings and legal links stay on screen.
-    for (const name of ["Errands", "Chores", "Holiday"]) {
+    // The drawer fits the short viewport: the list area scrolls inside, settings and the
+    // legal links stay pinned on screen, and create/join are reachable by scrolling.
+    for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
       await app.createList(name);
     }
     await app.openDrawer();
+    const section = app.drawer.locator(".drawer__section");
     const [drawerBox, privacyBox] = await Promise.all([box(app.drawer), box(app.drawer.getByRole("button", { name: "Privacy policy" }))]);
     expect(drawerBox.height).toBeLessThanOrEqual(390);
     expect(privacyBox.y + privacyBox.height).toBeLessThanOrEqual(390);
+    expect(await section.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    expect(await style(section, ["overflow-y"])).toMatchObject({ "overflow-y": "auto" });
+    const create = app.drawer.getByRole("button", { name: "Create new list" });
+    await create.scrollIntoViewIfNeeded();
+    const [createBox, sectionBox] = await Promise.all([box(create), box(section)]);
+    expect(createBox.y).toBeGreaterThanOrEqual(sectionBox.y - 1);
+    expect(createBox.y + createBox.height).toBeLessThanOrEqual(sectionBox.y + sectionBox.height + 1);
     expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test.describe("on a touch device", () => {
+    test.use({ hasTouch: true });
+
+    test("a vertical swipe scrolls the list area of the open drawer", async ({ app }) => {
+      for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
+        await app.createList(name);
+      }
+      await app.openDrawer();
+      const section = app.drawer.locator(".drawer__section");
+      // Creating the lists scrolled the (still mounted) list area down: start from the top.
+      await section.evaluate((element) => {
+        element.scrollTop = 0;
+      });
+      expect(await section.evaluate((element) => element.scrollTop)).toBe(0);
+      const sectionBox = await box(section);
+      const x = sectionBox.x + sectionBox.width / 2;
+      const cdp = await app.page.context().newCDPSession(app.page);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+      const startY = sectionBox.y + sectionBox.height - 20;
+      await touch("touchStart", startY);
+      for (let step = 1; step <= 10; step += 1) {
+        await touch("touchMove", startY - step * 12);
+      }
+      await touch("touchEnd");
+      await expect.poll(() => section.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      // Scrolling does not close the drawer.
+      await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
+    });
   });
 });
