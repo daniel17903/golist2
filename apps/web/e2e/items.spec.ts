@@ -78,6 +78,91 @@ test.describe("items", () => {
     expect(await app.itemNames()).toEqual(["apples", "bananas", "bread", "milk", "water", "zebra cake mix"]);
   });
 
+  test.describe("category headings", () => {
+    test("group the items under one heading per category, in the sort order", async ({ app }) => {
+      expect(await app.listLayout()).toEqual([]);
+      await expect(app.categoryHeadings).toHaveCount(0);
+
+      for (const name of ["water", "flux capacitor", "milk", "bread", "apples", "bananas"]) {
+        await app.addItem(name);
+      }
+
+      expect(await app.listLayout()).toEqual([
+        "# Fruit & vegetables",
+        "apples",
+        "bananas",
+        "# Bread & bakery",
+        "bread",
+        "# Dairy & eggs",
+        "milk",
+        "# Drinks",
+        "water",
+        "# Other",
+        "flux capacitor",
+      ]);
+      // The heading is a real heading for assistive technology.
+      await expect(app.page.getByRole("heading", { name: "Bread & bakery" })).toBeVisible();
+    });
+
+    test("a heading disappears with the last card of its category and returns on undo", async ({ app }) => {
+      for (const name of ["apples", "bread", "milk"]) {
+        await app.addItem(name);
+      }
+      await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Bread & bakery", "Dairy & eggs"]);
+
+      await app.checkOff("bread");
+      await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Dairy & eggs"]);
+      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "milk"]);
+
+      await app.undoToast('"bread" deleted.').getByRole("button", { name: "Undo" }).click();
+      await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Bread & bakery", "Dairy & eggs"]);
+      expect(await app.listLayout()).toEqual([
+        "# Fruit & vegetables",
+        "apples",
+        "# Bread & bakery",
+        "bread",
+        "# Dairy & eggs",
+        "milk",
+      ]);
+    });
+
+    test("keeps the heading while other cards of the category remain", async ({ app }) => {
+      for (const name of ["apples", "bananas"]) {
+        await app.addItem(name);
+      }
+      await app.checkOff("apples");
+      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "bananas"]);
+    });
+
+    test("the heading follows an edited item into its new category", async ({ app }) => {
+      await app.addItem("apples");
+      await app.addItem("bread");
+      await app.editItem("bread", { name: "milk" });
+      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "milk"]);
+    });
+
+    test("are translated when the language changes", async ({ app }) => {
+      for (const name of ["apples", "bread", "milk", "water"]) {
+        await app.addItem(name);
+      }
+      // Live switch through the settings: the memoized headings re-render.
+      await app.openDrawer();
+      await app.drawer.getByRole("button", { name: "Settings" }).click();
+      const dialog = app.page.getByRole("dialog");
+      await dialog.getByLabel("Language").selectOption("de");
+      await dialog.getByRole("button", { name: "Schließen" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(app.categoryHeadings).toHaveText(["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Getränke"]);
+
+      // A second switch from the German UI (all labels German now).
+      await app.page.getByRole("button", { name: "Listenmenü öffnen" }).click();
+      await app.drawer.getByRole("button", { name: "Einstellungen" }).click();
+      await app.page.getByRole("dialog").getByLabel("Sprache").selectOption("es");
+      await app.page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
+      await expect(app.categoryHeadings).toHaveText(["Frutas y verduras", "Pan y bollería", "Lácteos y huevos", "Bebidas"]);
+    });
+  });
+
   test("persists items across reloads", async ({ app }) => {
     await app.addItem("cheese");
     await app.addItem("bread");
@@ -243,11 +328,57 @@ test.describe("items", () => {
       await app.addItem("milk");
       await expect.poll(gridAnimations).toEqual([{ name: "milk", kind: "enter" }]);
 
+      // Only the card sharing apples' category moves up; the other
+      // categories keep their slots below their own headings.
       await app.checkOff("apples");
       await expect
         .poll(async () => (await gridAnimations()).filter((entry) => entry.kind === "move").map((entry) => entry.name))
-        .toEqual(["bananas", "bread", "milk"]);
+        .toEqual(["bananas"]);
       expect(await app.itemNames()).toEqual(["bananas", "bread", "milk"]);
+    });
+
+    test("cards glide up when the last card of a category and its heading disappear", async ({ app }) => {
+      for (const name of ["apples", "bread", "milk", "water"]) {
+        await app.addItem(name);
+      }
+      const gridAnimations = await recordGridAnimations(app.page);
+
+      await app.checkOff("bread");
+      await expect(app.categoryHeadings.filter({ hasText: "Bread" })).toHaveCount(0);
+      await expect
+        .poll(async () => (await gridAnimations()).filter((entry) => entry.kind === "move").map((entry) => entry.name))
+        .toEqual(["milk", "water"]);
+
+      // Undo brings the heading back and pushes the later cards down again.
+      await app.undoToast('"bread" deleted.').getByRole("button", { name: "Undo" }).click();
+      await expect(app.categoryHeadings.filter({ hasText: "Bread" })).toHaveCount(1);
+      await expect
+        .poll(async () => (await gridAnimations()).filter((entry) => entry.kind === "enter").map((entry) => entry.name))
+        .toEqual(["bread"]);
+      await expect
+        .poll(async () => (await gridAnimations()).filter((entry) => entry.kind === "move").map((entry) => entry.name))
+        .toEqual(["milk", "water", "milk", "water"]);
+    });
+
+    test("a new category pushes later cards down without moving earlier ones", async ({ app }) => {
+      for (const name of ["apples", "water"]) {
+        await app.addItem(name);
+      }
+      const gridAnimations = await recordGridAnimations(app.page);
+
+      await app.addItem("milk");
+      await expect.poll(async () => (await gridAnimations()).map((entry) => `${entry.name}:${entry.kind}`)).toEqual([
+        "milk:enter",
+        "water:move",
+      ]);
+      expect(await app.listLayout()).toEqual([
+        "# Fruit & vegetables",
+        "apples",
+        "# Dairy & eggs",
+        "milk",
+        "# Drinks",
+        "water",
+      ]);
     });
 
     test("switching lists does not animate the grid", async ({ app }) => {

@@ -70,6 +70,10 @@
   `Intl.DateTimeFormat`). A due date is stored as the epoch millis of Berlin midnight. Never use `Date`'s local-time
   getters/setters (`getDate`, `setHours`, ...) for todo dates; tests must pass under any `TZ`.
 - **Item sorting** by grocery category order, fallback to created order.
+- **Category headings** (shopping lists): the sorted items are grouped by their stored `category` (unknown → `other`)
+  with one heading per non-empty category (`domain/categoryGroups.ts`, `CategoryHeading.tsx`, i18n keys
+  `category.<id>`). The headings are full-width items of the same `.list-grid` as the cards, not wrapper sections, so
+  `useGridLayoutAnimation` keeps working across categories without changes. Sorting is unchanged.
 - **Item suggestions** are **list-specific**, ranked by frequency then recency.
 - **Realtime sync**: lists sync over a WebSocket (`/v1/ws`) using hash-diff reconciliation; offline changes are reconciled per list after reconnect. See `docs/websocket-sync-protocol.md` before touching `apps/web/src/sharing/socketSync.ts`.
 - **i18n**: en/de/es with locale auto-detection and a one-time language-switch suggestion based on recently added item names.
