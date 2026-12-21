@@ -1,8 +1,8 @@
 :root {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
-  /* Dialogs, the drawer and the legal texts are still light sheets (they move
-     to Brise in follow-up PRs), so the base text colour stays dark; the main
-     view sets its own white text (header, tiles, todo rows, bar, notes). */
+  /* Dialogs and the legal texts are still light sheets (they move to Brise in a
+     follow-up PR), so the base text colour stays dark; the main view and the
+     lists drawer set their own white text. */
   color: #0b1f2a;
   --keyboard-inset: 0px;
 

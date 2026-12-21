@@ -310,6 +310,16 @@ Abweichungen (in `brise-reference.html` umgesetzt):
 10. **Kategorie-Überschriften** folgen den Kategorie-IDs der App (Entscheidung 1), nicht der Vorschau: statt „Obst & Gemüse · Kühlregal · Brot & Vorrat“ zeigt die Referenz
     „Obst & Gemüse · Brot & Backwaren · Kühlregal · Getreide, Nudeln & Nüsse · Getränke“; innerhalb einer Kategorie sortiert die App nach Name (Käse, Milch, Sahne statt Milch, Sahne, Käse).
 
+Umsetzung des Drawers und der breiten Layouts (Abweichungen/Festlegungen der App, PR „Drawer + Responsive“):
+
+11. **Drawer-Breite** 85 % des Viewports, höchstens 380 px (die 85 % der Referenz gelten nur für Smartphones; auf dem iPad wären es ~700 px). Listennamen im Drawer
+    umbrechen auf bis zu zwei Zeilen statt in einer Zeile abzuschneiden (Text-Regel: weniger Platz neben Typ-Icon und Papierkorb als vor dem Redesign).
+12. **Breakpoints:** dauerhafte Listenspalte ab Viewport-Breite 1024 px (`useListsColumn`); iPad-Ränder (Liste 24, Kopf 30, Leiste 34, To-do-Zeilen max. 740) ab 700 px Breite
+    **und** 600 px Höhe sowie in der Desktop-Ansicht — ein Smartphone im Querformat (844×390) ist so breit wie ein iPad, behält aber die Smartphone-Ränder (Liste 10 px).
+13. **Dauerhafte Spalte:** kein Popup (nicht im Popup-Stack, keine Back-Geste, kein Backdrop), Reihenfolge nach Live-Recency, „Aktualisiert …“ wird minütlich neu berechnet.
+    Ein beim Verbreitern offener Overlay-Drawer wird geschlossen, nicht übernommen.
+14. **Überschriften** (Kategorie und To-do-Gruppe) haben Zeilenhöhe 1,35 wie in der Referenz (erbt dort die Seitenzeilenhöhe).
+
 Entscheidungen des Koordinators zu den früher offenen Punkten (verbindlich):
 
 1. **Kategorie-Überschriften:** **eine Überschrift pro Kategorie-ID** in der bestehenden Reihenfolge `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4,
