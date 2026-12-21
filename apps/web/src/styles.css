@@ -539,8 +539,8 @@ body {
   background: var(--sheet, #284e6c);
   color: #ffffff;
   color-scheme: dark;
+  /* No overflow clip here: nothing overlaps the rounded top corners, and the scroll area alone decides what is cut. */
   border-radius: 24px 24px 0 0;
-  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

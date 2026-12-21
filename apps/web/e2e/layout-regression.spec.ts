@@ -432,10 +432,10 @@ test.describe("todo list layout", () => {
     expect.soft(overflow.htmlScrollWidth, `${where} document scroll width`).toBeLessThanOrEqual(overflow.htmlClientWidth);
     expect.soft(overflow.bodyScrollWidth, `${where} body scroll width`).toBeLessThanOrEqual(overflow.innerWidth);
 
-    const rows = await measureRoots(app.page, "main.todo-list .todo-item", rowParts);
+    const rows = await measureRoots(app.page, "main .todo-item", rowParts);
     expect(rows).toHaveLength(todoCases.length);
     const rowOverflow = await app.page.evaluate(() =>
-      Array.from(document.querySelectorAll("main.todo-list .todo-item")).map((el) => el.scrollWidth - el.clientWidth),
+      Array.from(document.querySelectorAll("main .todo-item")).map((el) => el.scrollWidth - el.clientWidth),
     );
     const measured: Record<string, BaselineEntry> = {};
 

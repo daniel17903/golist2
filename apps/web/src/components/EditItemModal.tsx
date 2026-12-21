@@ -61,30 +61,17 @@ const EditItemModal = memo(function EditItemModal({
       title={t("modal.editItem")}
       onClose={onCancel}
       pinned={
-        <>
-          <div className="modal__field">
-            <label htmlFor="item-name">{t("common.name")}</label>
-            <input
-              id="item-name"
-              ref={nameInputRef}
-              value={name}
-              onChange={(event) => onNameChange(event.target.value)}
-              placeholder={t("common.name")}
-              maxLength={maxTextLength}
-            />
-          </div>
-          <div className="modal__field">
-            <label htmlFor="item-quantity">{t("common.quantity")}</label>
-            <input
-              id="item-quantity"
-              ref={quantityInputRef}
-              value={quantity}
-              onChange={(event) => onQuantityChange(event.target.value)}
-              placeholder={t("common.quantity")}
-              maxLength={maxTextLength}
-            />
-          </div>
-        </>
+        <div className="modal__field">
+          <label htmlFor="item-name">{t("common.name")}</label>
+          <input
+            id="item-name"
+            ref={nameInputRef}
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+            placeholder={t("common.name")}
+            maxLength={maxTextLength}
+          />
+        </div>
       }
       actions={
         <>
@@ -96,7 +83,19 @@ const EditItemModal = memo(function EditItemModal({
           </button>
         </>
       }
-    />
+    >
+      <div className="modal__field">
+        <label htmlFor="item-quantity">{t("common.quantity")}</label>
+        <input
+          id="item-quantity"
+          ref={quantityInputRef}
+          value={quantity}
+          onChange={(event) => onQuantityChange(event.target.value)}
+          placeholder={t("common.quantity")}
+          maxLength={maxTextLength}
+        />
+      </div>
+    </Modal>
   );
 });
 
