@@ -265,9 +265,44 @@ export const seedApp = async (page: Page, seed: SeedData, extra: { markDeviceOnI
     await page.reload();
     await title.waitFor();
     if (pass === 1) {
-      await page.waitForTimeout(1500);
+      await waitForFirstSync(page, seed);
     }
   }
+};
+
+// The first boot's sync is done once the server's `createdAt` values have
+// replaced the seeded ones in IndexedDB and stopped changing. Polls the
+// database instead of sleeping; a seed the sync does not touch (nothing to
+// scramble) falls through after the cap.
+const waitForFirstSync = async (page: Page, seed: SeedData) => {
+  const seeded = Object.fromEntries([...seed.lists, ...seed.items].map((record) => [record.id, record.createdAt]));
+  await page
+    .waitForFunction(
+      async ({ expected, state }) => {
+        const database = await new Promise<IDBDatabase>((resolveOpen, rejectOpen) => {
+          const request = indexedDB.open("golist");
+          request.onsuccess = () => resolveOpen(request.result);
+          request.onerror = () => rejectOpen(request.error);
+        });
+        const readAll = (store: string) =>
+          new Promise<Array<{ id: string; createdAt: number }>>((resolveAll, rejectAll) => {
+            const request = database.transaction(store, "readonly").objectStore(store).getAll();
+            request.onsuccess = () => resolveAll(request.result);
+            request.onerror = () => rejectAll(request.error);
+          });
+        const records = [...(await readAll("lists")), ...(await readAll("items"))];
+        database.close();
+        const snapshot = JSON.stringify(records.map((record) => [record.id, record.createdAt]).sort());
+        const replaced = records.some((record) => expected[record.id] !== undefined && expected[record.id] !== record.createdAt);
+        // Changed from the seed and identical on two consecutive polls.
+        const stable = replaced && state.last === snapshot;
+        state.last = snapshot;
+        return stable;
+      },
+      { expected: seeded, state: { last: "" } },
+      { polling: 250, timeout: 5000 },
+    )
+    .catch(() => undefined);
 };
 
 // Lets pending sync / animations finish so two runs produce the same pixels.

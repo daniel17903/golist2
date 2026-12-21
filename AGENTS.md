@@ -26,7 +26,8 @@
   screenshots, diff-% and layout measurements (overflow, clipped text, dialog vs. keyboard) to `apps/web/test-results/visual/`
   (`report.md`). `views.ts` maps each reference view to an app state and is extended by later redesign PRs;
   `npm run test:visual:baseline -w apps/web` records real `toHaveScreenshot` baselines (only for the final design).
-  The simulated mobile keyboard there is not a real keyboard.
+  The simulated mobile keyboard there is not a real keyboard. `reuseExistingServer` is on: two runs at once share (and kill) each other's servers, so
+  give concurrent runs their own `VISUAL_BACKEND_PORT` / `VISUAL_WEB_PORT`.
 - Root `package.json` is a workspace manifest; run workspace commands with `-w apps/web` or `-w apps/backend`, or use root aliases like `npm run dev:web` and `npm run dev:backend`.
 
 ## Project snapshot (web app)

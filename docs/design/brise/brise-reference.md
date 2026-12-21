@@ -38,7 +38,7 @@ Die Originale liegen unverändert in `reference/`; `brise-reference.html` ist da
 
 ## 2. Tokens
 
-Alle Farben sind CSS-Variablen auf `.b` in `brise-reference.html`. **Gegeben** = aus der Vergleichsdatei (`.p`), **abgeleitet** =
+Alle Farben sind CSS-Variablen auf `.b` in `brise-reference.html`; in der App heißen sie exakt gleich und stehen auf `:root` (Entscheidung 7, Abschnitt 9). **Gegeben** = aus der Vergleichsdatei (`.p`), **abgeleitet** =
 vom Koordinator aus den Fjord-Abständen übertragen, **übernommen** = unverändert aus der Fjord-Vorschau.
 
 | Token (Variable) | Wert | Herkunft | Verwendung |
@@ -96,7 +96,7 @@ Minimal abgedunkelt auf **`#467191`** → 4,55 : 1 (Weiß dort 5,21 : 1). Nur di
 
 Schrift: **Inter** (`font-family: Inter, system-ui, sans-serif`). Die App deklariert Inter bereits, liefert die Schrift aber nicht
 mit (heute fällt sie auf `system-ui` zurück). Der visuelle Vergleich bindet für beide Seiten `@fontsource/inter` ein, damit nur
-Layout und Farbe verglichen werden; ob die App Inter selbst ausliefert, entscheidet der Redesign-PR (siehe Abschnitt 9).
+Layout und Farbe verglichen werden; die App liefert Inter **nicht** aus (Entscheidung 3, Abschnitt 9; `font-family` bleibt wie heute).
 
 | Element | Größe / Gewicht | Weitere Eigenschaften |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ Layout und Farbe verglichen werden; ob die App Inter selbst ausliefert, entschei
 
 ### Kategorie-Überschriften (Einkauf)
 Die Einkaufsliste wird nach Kategorien gruppiert; jede Gruppe hat eine Überschrift (Typografie oben) und ein Raster darunter.
-Siehe Abschnitt 9 („Kategorie-Überschriften vs. Sortierung“) für Beschriftung und Reihenfolge.
+Pro Kategorie-ID eine Überschrift in der Reihenfolge von `categoryOrderById`; Labels und Reihenfolge siehe Abschnitt 9, Entscheidung 1.
 
 ### Item-Kachel (Einkauf)
 - Hintergrund `--tile`, Radius 17px, **keine Borders, keine inset-Schatten**; Innenabstand 8px 6px; Inhalt zentriert (Icon, Name, Menge),
@@ -232,7 +232,7 @@ KI-Assistenten, Inline-Umbenennen). Referenzansichten: **34** „Artikel hinzuf�
 4. **iOS-Fokus:** Der Fokus auf die Eingabe muss **synchron im Tap-Handler** gesetzt werden (iOS öffnet die Tastatur nur dann); `flushSync` in `App.tsx`
    und `AddItemDialogHandle.focusInput` bleiben unverändert erhalten. Dialoge fokussieren ihre erste Eingabe sofort beim Öffnen.
 5. Landscape mit Tastatur: Resthöhe kann kleiner als der feste Kopfteil sein; mindestens die Eingabezeile bleibt sichtbar, der Scrollbereich darf auf 0 schrumpfen
-   (offene Entscheidung, Abschnitt 9).
+   (Entscheidung 5, Abschnitt 9).
 6. Die **Simulation** im Vergleich/Test (visualViewport überschreiben, `resize`/`scroll` feuern, graue Fläche) ist keine echte Tastatur; echte Geräte
    (iOS Safari, Android Chrome, Firefox) müssen am Ende manuell geprüft werden.
 
@@ -288,7 +288,7 @@ Aktive Liste: Aufgaben-Ansichten laufen in der Liste „Haushalt“ (To-do), Ein
 
 Quer durch alle Ansichten: `Modal.tsx` ist das Gerüst der Dialoge (alle Sheets der Referenz), `usePopupStack` bleibt für **jedes** Overlay Pflicht.
 
-## 9. Bewusste Abweichungen von der Vorschau und offene Entscheidungen
+## 9. Bewusste Abweichungen von der Vorschau und Entscheidungen
 
 Abweichungen (in `brise-reference.html` umgesetzt):
 
@@ -304,21 +304,30 @@ Abweichungen (in `brise-reference.html` umgesetzt):
 8. **Funktionen, die die Vorschau nicht zeigt**, bleiben erhalten und bekommen den Brise-Stil: Pull-to-Refresh-Anzeige, Backend-Spinner/Offline-Badge mit Tooltip
    (Vorschau zeigt eine Note), Drawer-Swipe-Zone, Zuletzt-zugewiesen-Chips im Aufgaben-Formular, Wiederholungs-Details (`RecurrenceInput`), Duplikat-Warnkarte,
    Sync-/Backend-Log-Panel (nur Entwicklung).
-9. **Sheet-Vorschläge** (Ansichten 8, 10, 34): Namen folgen der Text-Regel (15px/2 Zeilen, Menge 13px), Icons bleiben wie in der Vorschau **37px** (die 56/64px-Regel
-   betrifft die Listenkacheln); Alternative zur Entscheidung: gleiche Icongröße wie die Liste.
+9. **Sheet-Vorschläge** (Ansichten 8, 10, 34): Namen folgen der Text-Regel (15px/2 Zeilen, Menge 13px); die Icons sind **nicht kleiner als heute** in der App
+   (`.add-dialog .item-icon`: `clamp(42px, 16vw, 60px)`, also 60px ab 375px Breite, 57,6px bei 360px, 51,2px bei 320px), die Referenz nutzt `clamp(42px, 16cqw, 60px)`
+   (Vorschau: 37px; Entscheidung 4).
+10. **Kategorie-Überschriften** folgen den Kategorie-IDs der App (Entscheidung 1), nicht der Vorschau: statt „Obst & Gemüse · Kühlregal · Brot & Vorrat“ zeigt die Referenz
+    „Obst & Gemüse · Brot & Backwaren · Kühlregal · Getreide & Nudeln · Getränke“; innerhalb einer Kategorie sortiert die App nach Name (Käse, Milch, Sahne statt Milch, Sahne, Käse).
 
-Offene Entscheidungen / Widersprüche (vor dem jeweiligen PR klären):
+Entscheidungen des Koordinators zu den früher offenen Punkten (verbindlich):
 
-- **Kategorie-Überschriften vs. Sortierung.** Die App sortiert nach `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4, Getreide 5, Gewürze/Konserven 6,
-  Süßes/Snacks 7, Getränke 8, Haushalt 9, TK 10, Sonstiges 11). Die Vorschau zeigt „Obst & Gemüse“, „Kühlregal“, „Brot & Vorrat“ – dabei steht Brot (Rang 2) *hinter* dem Kühlregal (Rang 3).
-  Ohne Änderung der Sortierung lässt sich das nicht exakt abbilden. Empfehlung: Überschriften pro zusammenhängender Kategorie-Gruppe in der bestehenden Reihenfolge,
-  z. B. Obst & Gemüse (1) · Brot & Backwaren (2) · Kühlregal (3, 4) · Vorrat & Getränke (5–8) · Haushalt (9) · Tiefkühl (10) · Sonstiges (11); neue de/en/es-Strings nötig.
-  Der visuelle Vergleich weist diese Abweichung ausdrücklich aus.
-- **To-do-Reihenfolge:** die Vorschau zeigt „Paket abholen“ vor „Bettwäsche wechseln“; die App sortiert nach `domain/todoSort.ts`. Reihenfolge bleibt wie in der App.
-- **Inter ausliefern?** Heute nicht eingebunden (Fallback `system-ui`). Entscheidung im Redesign-PR (Latin-Subset, Gewichte 400–800).
-- **Milch/Sahne-Icons:** die Vorschau zeigt `bottle.svg`/`cream.svg`, das Mapping liefert `tetrapack.svg`/`cup.svg`. Nicht Teil des Redesigns; der Vergleich seedet die Vorschau-Icons.
-- **Querformat mit Tastatur:** Verhalten bei sehr geringer Resthöhe (Abschnitt 6, Punkt 5).
-- **Typ-Icons:** Wagen/Checkliste im Drawer entsprechen den Linien-Icons der Vorschau (`svg('M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1')`, `svg('M2 6l2 2 4-5M11 6h10M2 16l2 2 4-5M11 16h10')`).
+1. **Kategorie-Überschriften:** **eine Überschrift pro Kategorie-ID** in der bestehenden Reihenfolge `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4,
+   Getreide 5, Gewürze/Konserven 6, Süßes/Snacks 7, Getränke 8, Haushalt 9, TK 10, Sonstiges 11). Die **Sortierung bleibt unverändert**. Neue i18n-Strings de/en/es pro Kategorie;
+   de-Labels: `fruitsVegetables` „Obst & Gemüse“, `bread` „Brot & Backwaren“, `milkCheese` „Kühlregal“, `meatFish` „Fleisch & Fisch“, `cereals` „Getreide & Nudeln“,
+   `spicesCanned` „Gewürze & Konserven“, `sweetsSnacks` „Süßes & Snacks“, `beverages` „Getränke“, `household` „Haushalt“, `convenienceProductFrozen` „Tiefkühl & Fertiggerichte“,
+   `other` „Sonstiges“ (Kategorien vorher im Mapping prüfen und passend formulieren). Leere Kategorien entfallen. Die Referenz zeigt deshalb eine bewusste Abweichung von der
+   Vorschau-Reihenfolge (Abweichung 10).
+2. **To-do-Reihenfolge** innerhalb der Gruppen: wie `domain/todoSort.ts` (die Vorschau zeigt „Paket abholen“ vor „Bettwäsche wechseln“; die App nicht).
+3. **Inter** wird **nicht** mit der App ausgeliefert (keine neuen Assets/Gewichte; `font-family` bleibt wie heute, Fallback `system-ui`). Nur der visuelle Vergleich bindet Inter ein.
+4. **Vorschlags-Icons** im Hinzufügen-Dialog: nicht kleiner als heute (gemessen: `clamp(42px, 16vw, 60px)`, keine Regression); die Text-Regel gilt auch dort.
+5. **Querformat mit Tastatur:** Die Eingabezeile bleibt immer sichtbar, der Scrollbereich darf auf 0 schrumpfen, nichts überlagert sich.
+6. **Milch/Sahne-Icons:** kein Teil des Redesigns (Vorschau `bottle.svg`/`cream.svg`, Mapping `tetrapack.svg`/`cup.svg`); der Vergleich seedet die Vorschau-Icons.
+7. **Token-Namen** exakt wie in Abschnitt 2 als CSS-Variablen auf `:root` (`--paper`, `--tile`, `--bar`, `--pop`, `--fab-ink`, `--sheet`, `--field`, `--active`, `--overlay`, `--note`,
+   `--track`, `--label`, `--legal`, `--aqua`, `--yellow`, `--green`, `--danger`, `--late`, `--close`). Das Grundgerüst-PR der App definiert sie; parallele PRs referenzieren sie immer
+   mit Fallback (`var(--late, #ffb7b2)`) und definieren sie nicht selbst.
+
+Weiterhin zu beachten: **Typ-Icons** Wagen/Checkliste im Drawer entsprechen den Linien-Icons der Vorschau (`svg('M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1')`, `svg('M2 6l2 2 4-5M11 6h10M2 16l2 2 4-5M11 16h10')`).
 
 ## 10. Visueller Vergleich (on demand, nicht in CI)
 
