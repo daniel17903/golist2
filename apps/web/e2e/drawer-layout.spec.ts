@@ -278,6 +278,24 @@ test.describe("permanent lists column (desktop)", () => {
     await expect(app.page.locator("aside.drawer--permanent")).toBeVisible();
   });
 
+  test("dialogs overlay the column: backdrop over the whole window, sheet at most 560px and centred", async ({ app }) => {
+    await app.drawer.getByRole("button", { name: "Create new list" }).click();
+    const dialog = app.page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Create new list" })).toBeVisible();
+    const backdrop = app.page.locator(".modal-backdrop");
+    expect(await box(backdrop)).toMatchObject({ x: 0, y: 0, width: 1280, height: 800 });
+    // The backdrop (and so the dialog) is on top of the column: a click at the column's position hits it.
+    expect(await app.page.evaluate(() => document.elementFromPoint(100, 400)?.classList.contains("modal-backdrop"))).toBe(true);
+    const sheet = await box(app.page.locator(".modal"));
+    expect(sheet.width).toBeLessThanOrEqual(560);
+    expect(sheet.x + sheet.width / 2).toBeCloseTo(640, 0);
+    expect(sheet.y + sheet.height).toBeCloseTo(800, 0);
+    // Closing the dialog leaves the column as it was.
+    await dialog.getByRole("button", { name: /^(Cancel|Close)$/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(app.page.locator("aside.drawer--permanent")).toBeVisible();
+  });
+
   test("the back gesture never closes the column (it is not a popup)", async ({ app }) => {
     const appUrl = app.page.url();
     // A dialog opened from the column is the topmost popup: back closes only that.
