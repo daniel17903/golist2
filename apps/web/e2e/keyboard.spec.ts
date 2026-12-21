@@ -68,6 +68,8 @@ type Variant = { label: string; offsetTop: (kb: KeyboardCase) => number };
 const variants: Variant[] = [
   { label: "offsetTop 0", offsetTop: () => 0 },
   { label: "offsetTop > 0", offsetTop: (kb) => kb.scrolledOffsetTop },
+  // iOS can pan the visual viewport to the very bottom: --keyboard-inset is 0 although the keyboard is open.
+  { label: "offsetTop = keyboard height", offsetTop: (kb) => kb.height },
 ];
 
 // One test per viewport: the page is prepared once, then each keyboard variant runs in turn
@@ -327,7 +329,8 @@ const checkForm = async (
     return Array.from(root.querySelectorAll<HTMLElement>("input, textarea, select, button"))
       .filter((el) => {
         const box = el.getBoundingClientRect();
-        return box.width >= 8 && box.height >= 8 && getComputedStyle(el).visibility !== "hidden";
+        // aria-hidden controls (the sheet's decorative close circle) are not form controls.
+        return box.width >= 8 && box.height >= 8 && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true]");
       })
       .map((el) => {
         el.scrollIntoView({ block: "nearest", inline: "nearest" });

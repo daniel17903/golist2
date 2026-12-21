@@ -16,8 +16,9 @@ const updateKeyboardInset = () => {
 
   const keyboardInset = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
   document.documentElement.style.setProperty(KEYBOARD_INSET_CSS_VAR, `${keyboardInset}px`);
-  // Without a keyboard the visual viewport can still be offset (pinch zoom); only the keyboard case matters.
-  const offsetTop = keyboardInset > 0 ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
+  // The visual viewport can be panned to the bottom of the layout viewport while the keyboard is open (inset 0 but
+  // offsetTop > 0), so the offset must not depend on the inset. Pinch zoom (scale > 1) moves it too and is no keyboard.
+  const offsetTop = viewport.scale <= 1.01 ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
   document.documentElement.style.setProperty(KEYBOARD_OFFSET_TOP_CSS_VAR, `${offsetTop}px`);
 };
 

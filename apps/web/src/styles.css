@@ -1,8 +1,8 @@
 :root {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
-  /* Dialogs, the drawer and the legal texts are still light sheets (they move
-     to Brise in follow-up PRs), so the base text colour stays dark; the main
-     view sets its own white text (header, tiles, todo rows, bar, notes). */
+  /* The drawer and the legal texts are still light (they move to Brise in a
+     follow-up PR), so the base text colour stays dark; the main view and the
+     dialog sheets set their own white text. */
   color: #0b1f2a;
   --keyboard-inset: 0px;
   --keyboard-offset-top: 0px;
@@ -613,7 +613,8 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  /* Above the drawer's edge-swipe zone (29) and overlay (30), so neither takes taps meant for the sheet. */
+  z-index: 31;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -621,7 +622,6 @@ body {
   background: var(--overlay);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
-  transition: padding-bottom 220ms ease;
 }
 
 .modal {
@@ -637,12 +637,6 @@ body {
   color-scheme: dark;
   /* No overflow clip here: nothing overlaps the rounded top corners, and the scroll area alone decides what is cut. */
   border-radius: 24px 24px 0 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-backdrop {
-    transition: none;
-  }
 }
 
 .modal__header {
@@ -909,7 +903,7 @@ body {
 /* Landscape phones: little height. The form dialogs scroll as one piece (nothing pinned), the add dialog keeps
    its input fixed and shrinks the suggestion tiles; its title stays for screen readers only and the close
    circle moves next to the input. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .modal-backdrop {
     padding-top: calc(var(--keyboard-offset-top) + 8px);
   }
@@ -1266,7 +1260,7 @@ body {
   gap: 2px;
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .item-card--dialog {
     min-height: 0;
     padding: 2px 6px;
@@ -2180,6 +2174,19 @@ body {
 .modal__body .recurrence-input__toggle-checkbox {
   padding: 0;
   border: 0;
+}
+
+/* Without :has() the checked segment cannot be highlighted, so the radios stay visible. */
+@supports not selector(:has(*)) {
+  .modal__body .recurrence-input__anchor input[type="radio"] {
+    position: static;
+    width: 18px;
+    height: 18px;
+    margin: 0 6px 0 0;
+    clip: auto;
+    opacity: 1;
+    accent-color: var(--aqua);
+  }
 }
 
 .modal__body .recurrence-input__number {

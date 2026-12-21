@@ -26,6 +26,7 @@ const InviteLandingModal = memo(function InviteLandingModal({
       title={t("modal.joinList")}
       onClose={onClose}
       bodyClassName="invite-landing"
+      closeLabel={t("common.close")}
       actionsClassName="modal__actions--stacked"
       actions={
         <>
