@@ -60,6 +60,19 @@ const EditItemModal = memo(function EditItemModal({
     <Modal
       title={t("modal.editItem")}
       onClose={onCancel}
+      pinned={
+        <div className="modal__field">
+          <label htmlFor="item-name">{t("common.name")}</label>
+          <input
+            id="item-name"
+            ref={nameInputRef}
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+            placeholder={t("common.name")}
+            maxLength={maxTextLength}
+          />
+        </div>
+      }
       actions={
         <>
           <button type="button" className="text-button" onClick={onCancel}>
@@ -71,17 +84,6 @@ const EditItemModal = memo(function EditItemModal({
         </>
       }
     >
-      <div className="modal__field">
-        <label htmlFor="item-name">{t("common.name")}</label>
-        <input
-          id="item-name"
-          ref={nameInputRef}
-          value={name}
-          onChange={(event) => onNameChange(event.target.value)}
-          placeholder={t("common.name")}
-          maxLength={maxTextLength}
-        />
-      </div>
       <div className="modal__field">
         <label htmlFor="item-quantity">{t("common.quantity")}</label>
         <input

@@ -55,6 +55,21 @@ const TodoFormModal = memo(function TodoFormModal({
       title={mode === "add" ? t("todo.addTitle") : t("todo.editTitle")}
       onClose={onCancel}
       onSubmit={handleSubmit}
+      // Edit mode has Delete/Save only: the close circle is then the way out without either.
+      closeLabel={mode === "edit" ? t("common.close") : undefined}
+      pinned={
+        <div className="modal__field">
+          <label htmlFor={TODO_TITLE_INPUT_ID}>{t("todo.title")}</label>
+          <input
+            id={TODO_TITLE_INPUT_ID}
+            value={values.title}
+            onChange={(event) => onChange({ title: event.target.value })}
+            placeholder={t("todo.titlePlaceholder")}
+            autoFocus
+            maxLength={200}
+          />
+        </div>
+      }
       actions={
         <>
           {mode === "edit" ? (
@@ -72,17 +87,6 @@ const TodoFormModal = memo(function TodoFormModal({
         </>
       }
     >
-      <div className="modal__field">
-        <label htmlFor={TODO_TITLE_INPUT_ID}>{t("todo.title")}</label>
-        <input
-          id={TODO_TITLE_INPUT_ID}
-          value={values.title}
-          onChange={(event) => onChange({ title: event.target.value })}
-          placeholder={t("todo.titlePlaceholder")}
-          autoFocus
-          maxLength={200}
-        />
-      </div>
       <div className="modal__field">
         <label htmlFor="todo-due-date">{t("todo.dueDate")}</label>
         <input id="todo-due-date" type="date" value={values.dueDate} onChange={handleDueDateChange} />

@@ -1,10 +1,11 @@
 :root {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
-  /* Dialogs and the legal texts are still light sheets (they move to Brise in a
-     follow-up PR), so the base text colour stays dark; the main view and the
-     lists drawer set their own white text. */
+  /* Settings, AI assistants and the legal texts are still light sheets (they move
+     to Brise in a follow-up PR), so the base text colour stays dark; the main
+     view, the lists drawer and the dialog sheets set their own white text. */
   color: #0b1f2a;
   --keyboard-inset: 0px;
+  --keyboard-offset-top: 0px;
 
   /* Brise tokens, see docs/design/brise/brise-reference.md §2 */
   --paper: #244661;
@@ -596,57 +597,116 @@ body {
   stroke-width: 3.6;
 }
 
+/* ── Sheets (Brise): every dialog is a bottom sheet built by components/Modal.tsx ──
+   Layout: title row + optional pinned block stay fixed, the rest sits in ONE scroll area (.modal__scroll).
+   The backdrop keeps the sheet inside the area the user can see: its bottom edge is the top of the mobile
+   keyboard (--keyboard-inset) and its top edge stays below the visual viewport's scroll offset
+   (--keyboard-offset-top); both variables are written by hooks/useKeyboardInset.ts (the only visualViewport
+   subscription).  Colour tokens come from :root (--sheet, --field, ...). */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 18, 28, 0.6);
+  /* Above the drawer's edge-swipe zone (29) and overlay (30), so neither takes taps meant for the sheet. */
+  z-index: 31;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 24px 20px calc(80px + env(safe-area-inset-bottom) + var(--keyboard-inset));
-  transition: padding-bottom 220ms ease;
-  z-index: 20;
+  padding: calc(var(--keyboard-offset-top) + max(12px, env(safe-area-inset-top))) 0 var(--keyboard-inset);
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .modal {
-  width: min(520px, 100%);
-  background: #f7f1f5;
-  border-radius: 28px;
-  padding: 28px 26px 24px;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-height: calc(100svh - 48px - var(--keyboard-inset));
-  overflow-y: auto;
-  transition: max-height 220ms ease;
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-backdrop,
-  .modal {
-    transition: none;
-  }
+  width: min(100%, 560px);
+  max-height: 100%;
+  min-height: 0;
+  padding-top: 18px;
+  background: var(--sheet);
+  color: #ffffff;
+  color-scheme: dark;
+  /* No overflow clip here: nothing overlaps the rounded top corners, and the scroll area alone decides what is cut. */
+  border-radius: 24px 24px 0 0;
 }
 
 .modal__header {
+  flex: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 10px;
+  padding: 0 18px;
 }
 
 .modal__header h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 500;
-  color: #2f2433;
+  margin: 2px 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.modal__close {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -3px 0 0 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--close);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A 44px tap target around the 32px circle. */
+.modal__close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.modal__pinned {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 18px 12px;
+}
+
+.modal__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px max(12px, calc(24px + env(safe-area-inset-bottom) - var(--keyboard-inset)));
+  scrollbar-width: thin;
+  scrollbar-color: #6b8fae transparent;
 }
 
 .modal__body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+}
+
+.modal__body:empty {
+  display: none;
+}
+
+.modal__body p {
+  margin: 0;
+  line-height: 1.5;
 }
 
 .modal__field {
@@ -655,38 +715,107 @@ body {
   gap: 6px;
 }
 
-.modal__field label {
-  font-size: 13px;
-  color: #6f6a77;
+.modal__field > label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
 }
 
-.modal__body input {
+.modal :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 13px;
   border: none;
-  border-bottom: 1px solid rgba(47, 36, 51, 0.4);
-  padding: 6px 2px 8px;
+  border-radius: 12px;
+  background: var(--field);
+  color: #ffffff;
+  font: inherit;
+  /* 16px keeps iOS from zooming into the focused field. */
   font-size: 16px;
-  background: transparent;
-  color: #2f2433;
   outline: none;
 }
 
-.settings-language-select {
+.modal textarea {
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.modal ::placeholder {
+  color: #a9c0d2;
+  opacity: 1;
+}
+
+.modal :where(input, textarea, select, button):focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 0;
+}
+
+.modal__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.modal__actions--stacked {
+  flex-direction: column;
+}
+
+.modal__actions > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 10px;
   border: none;
-  border-bottom: 1px solid rgba(47, 36, 51, 0.4);
-  padding: 6px 2px 8px;
-  font-size: 16px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Two side-by-side buttons: secondary left, primary right. Stacked: the primary one is marked explicitly. */
+.modal__actions:not(.modal__actions--stacked) > button:last-child:not(:only-child),
+.modal__actions > .primary-button {
+  background: var(--pop);
+  color: var(--fab-ink);
+}
+
+.modal__actions > button:disabled {
+  opacity: 0.5;
+}
+
+/* Link-like buttons inside dialog bodies (settings, AI assistants). */
+.modal__body .text-button {
+  align-self: flex-start;
+  padding: 8px 0;
+  border: none;
   background: transparent;
-  color: #2f2433;
-  outline: none;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
+  color: var(--aqua);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.modal__body .text-button:disabled {
+  opacity: 0.5;
+}
+
+.modal .text-button--danger,
+.modal__body .text-button--danger {
+  color: var(--danger);
+}
+
+/* Danger text on the secondary (tile) button would miss the contrast minimum; the label says what it does. */
+.modal__actions > .text-button--danger {
+  color: #ffffff;
 }
 
 .invite-landing p {
-  margin: 0;
-  color: #2f2433;
-  line-height: 1.45;
+  color: #ffffff;
 }
 
 .invite-landing__steps {
@@ -695,13 +824,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #2f2433;
-  line-height: 1.45;
+  color: #ffffff;
+  line-height: 1.5;
 }
 
 .invite-landing .invite-landing__note {
   font-size: 14px;
-  color: #6f6a77;
+  color: var(--label);
 }
 
 .visually-hidden {
@@ -719,39 +848,78 @@ body {
 .join-list__paste {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: -8px;
+  gap: 8px;
+}
+
+.join-list__paste .text-button {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .join-list__paste-error {
   margin: 0;
   font-size: 13px;
-  color: #b3261e;
+  color: var(--danger);
 }
 
-.modal__actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  margin-top: 6px;
-}
+/* Landscape phones: little height. The form dialogs scroll as one piece (nothing pinned), the add dialog keeps
+   its input fixed and shrinks the suggestion tiles; its title stays for screen readers only and the close
+   circle moves next to the input. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .modal-backdrop {
+    padding-top: calc(var(--keyboard-offset-top) + 8px);
+  }
 
-.primary-button {
-  border: none;
-  border-radius: 999px;
-  background: #0b3d5c;
-  color: #f4f7f5;
-  padding: 8px 16px;
-}
+  .modal {
+    padding-top: 8px;
+  }
 
-.text-button {
-  border: none;
-  background: transparent;
-  color: #6c4a7a;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 6px 4px;
+  .modal__scroll {
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  .modal-backdrop:not(.add-dialog) .modal {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #6b8fae transparent;
+  }
+
+  .modal-backdrop:not(.add-dialog) .modal__scroll {
+    flex: none;
+    overflow: visible;
+  }
+
+  .add-dialog .modal__header {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    padding: 0;
+  }
+
+  .add-dialog .modal__header h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .add-dialog .modal__close {
+    margin: 0;
+  }
+
+  .add-dialog .modal__pinned {
+    padding: 0 62px 4px 18px;
+  }
 }
 
 /* ── Lists drawer (Brise, docs/design/brise/brise-reference.md §4) ──
@@ -1107,19 +1275,22 @@ body {
   gap: 10px;
 }
 
+/* The sheet's scroll area scrolls the text, so there is no second scroller inside. */
 .legal-modal__content {
-  max-height: min(62vh, 520px);
-  overflow-y: auto;
-  color: #3d3240;
+  color: #ffffff;
   font-size: 14px;
   line-height: 1.45;
+}
+
+.legal-modal__content a {
+  color: var(--aqua);
 }
 
 .legal-modal__content h1,
 .legal-modal__content h2,
 .legal-modal__content h3,
 .legal-modal__content h4 {
-  color: #2f2433;
+  color: #ffffff;
   margin: 10px 0 6px;
 }
 
@@ -1129,84 +1300,35 @@ body {
 }
 
 .add-dialog {
-  align-items: flex-start;
-  padding-top: 60px;
   z-index: 70;
 }
 
-.add-dialog .modal {
-  background: rgba(1, 20, 29, 0.75);
-  border-radius: 12px;
-  width: min(460px, 100%);
-  padding: 16px;
-  isolation: isolate;
-  transform: translateZ(0);
-}
-
-.add-dialog .add-panel input {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  background: transparent;
-  color: #ffffff;
-  font-size: 16px;
-}
-
-.add-dialog .add-panel input::placeholder {
-  color: #ffffff;
-}
-
-.modal__grid {
+/* The suggestions are the scroll area of the add dialog. */
+.add-dialog .modal__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
+  padding-bottom: 4px;
 }
 
 .item-card--dialog {
-  background: rgba(213, 254, 181, 0.39);
-  height: clamp(112px, 28vw, 156px);
   width: 100%;
   min-width: 0;
+  height: auto;
+  min-height: 94px;
+  padding: 8px 6px;
+  gap: 4px;
   flex: 0 0 auto;
+  border-radius: 17px;
+  background: var(--tile);
+  box-shadow: none;
   color: #ffffff;
   animation: item-pop-dialog 220ms ease-out;
 }
 
-/* Transition: the suggestion cards in the add dialog keep their compact
-   layout until the dialog itself is restyled (follow-up PR); the list tiles
-   above use the Brise tile rules. */
-.item-card--dialog {
-  padding: 4px 4px 2px;
-  gap: 0;
-  min-height: 0;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.item-card--dialog .item-icon {
-  flex: 1 1 auto;
-  margin-bottom: 0;
-}
-
-.item-card--dialog .item-text {
-  overflow: hidden;
-  min-height: 0;
-  flex-grow: 1;
-  gap: 0;
-}
-
-.item-card--dialog .item-name {
-  font-weight: 500;
-}
-
-.item-card--dialog .item-quantity {
-  opacity: 0.8;
-  padding-top: 2px;
-}
-
-.item-card--duplicate {
-  background: rgba(247, 171, 47, 0.45);
+/* Duplicate hint: same tile, the warning text in yellow. */
+.item-card--duplicate .item-warning {
+  color: var(--yellow);
 }
 
 .item-warning {
@@ -1215,7 +1337,6 @@ body {
   line-height: 1.2;
   text-align: center;
   max-width: 100%;
-  opacity: 0.95;
 }
 
 .item-text--duplicate {
@@ -1226,16 +1347,43 @@ body {
   filter: brightness(0) invert(1);
 }
 
+/* Suggestion icons are never smaller than they were before the redesign. */
 .add-dialog .item-icon,
 .add-dialog .item-icon img {
   width: clamp(42px, 16vw, 60px);
   height: clamp(42px, 16vw, 60px);
 }
 
-.add-dialog .modal__grid {
-  max-height: 420px;
-  overflow-y: auto;
-  padding-bottom: 4px;
+.add-dialog .item-icon {
+  flex: none;
+  margin-bottom: 3px;
+}
+
+.add-dialog .item-name {
+  font-weight: 640;
+  letter-spacing: -0.2px;
+}
+
+.add-dialog .item-text {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .item-card--dialog {
+    min-height: 0;
+    padding: 2px 6px;
+    gap: 0;
+  }
+
+  .add-dialog .item-text {
+    gap: 0;
+  }
+
+  .add-dialog .item-icon {
+    margin-bottom: 0;
+  }
 }
 
 .app {
@@ -1360,71 +1508,87 @@ body {
 }
 
 .list-stats-modal__body {
-  gap: 14px;
+  gap: 8px;
 }
 
+.list-stats-modal__body h3 {
+  margin: 10px 6px 0;
+  font-size: 14px;
+  letter-spacing: -0.25px;
+}
 
 .list-stats-modal__grid {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.list-stats-modal__grid li {
-  background: rgba(11, 61, 92, 0.08);
-  border-radius: 12px;
-  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.list-stats-modal__grid li,
+.list-stats-modal__top-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 15px;
+  background: var(--tile);
+  color: #ffffff;
 }
 
 .list-stats-modal__grid span {
-  color: #6f6a77;
-  font-size: 13px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .list-stats-modal__grid strong {
-  color: #2f2433;
+  flex: none;
   font-size: 20px;
+  font-weight: 700;
 }
 
 .list-stats-modal__top-items {
   margin: 8px 0 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.list-stats-modal__top-items li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  color: #3d3240;
+  gap: 8px;
 }
 
 .list-stats-modal__top-items li span {
-  display: inline-flex;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.list-stats-modal__top-items li strong {
+  flex: none;
+  color: var(--aqua);
 }
 
 .list-stats-modal__avg-frequency {
-  color: #6f6a77;
+  color: var(--label);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 .list-stats-modal__last-bought {
-  margin: 0;
-  color: #3d3240;
+  margin: 6px 6px 0;
+  color: var(--label);
+  font-size: 14px;
 }
 
+.list-stats-modal__last-bought strong {
+  color: #ffffff;
+}
 
 .header-status {
   display: inline-flex;
@@ -1587,7 +1751,7 @@ body {
 
 /* Segment choice (Brise): equal-width segments, active one in --active with
    aqua bold text; the container brings its own dark background so it reads on
-   both the dark header and the (still light) create-list dialog. */
+   both the dark header and the create-list sheet. */
 .list-type-toggle {
   display: flex;
   border-radius: 15px;
@@ -1623,29 +1787,6 @@ body {
   margin-top: 8px;
 }
 
-.modal__body textarea {
-  border: 1px solid rgba(47, 36, 51, 0.25);
-  border-radius: 10px;
-  padding: 8px;
-  font-size: 16px;
-  font-family: inherit;
-  background: transparent;
-  color: #2f2433;
-  outline: none;
-  resize: vertical;
-  -webkit-user-select: text;
-  user-select: text;
-}
-
-.modal__body select {
-  border: none;
-  border-bottom: 1px solid rgba(47, 36, 51, 0.4);
-  padding: 6px 2px 8px;
-  font-size: 16px;
-  background: transparent;
-  color: #2f2433;
-}
-
 /* ── Todo list (todo-type lists, ported from DoList) ── */
 
 .todo-list {
@@ -1670,11 +1811,11 @@ body {
 }
 
 .todo-group--today .todo-group__title {
-  color: var(--aqua, #b0fdff);
+  color: var(--aqua);
 }
 
 .todo-group--tomorrow .todo-group__title {
-  color: var(--yellow, #f9fe92);
+  color: var(--yellow);
 }
 
 .todo-group__rows {
@@ -1831,115 +1972,93 @@ body {
 /* ── Todo stats (ported from DoList) ── */
 .stats-empty {
   margin: 4px 0;
-  color: #6f6a77;
+  color: var(--label);
 }
 
 /* Stats Cards Layout */
 .stats-cards {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .stats-card {
-  background: #ffffff;
+  background: var(--tile);
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 2px 8px rgba(26, 46, 26, 0.08);
-  border: 1px solid rgba(26, 46, 26, 0.08);
 }
 
 .stats-card__header {
-  font-size: 17px;
-  font-weight: 600;
-  color: #1a2e1a;
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(26, 46, 26, 0.1);
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 
-/* Stats Rows - Simplified Layout */
 .stats-rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 13px;
+  margin-top: 13px;
 }
 
 .stats-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font-size: 13px;
 }
 
 .stats-row__label {
-  font-size: 14px;
-  color: #6f6a77;
-  min-width: 110px;
+  font-size: 13px;
+  color: var(--label);
+  min-width: 88px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
+/* The Brise design shows the rows as plain text; the icons are decorative. */
 .stats-row__icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-/* Row-specific label colors */
-.stats-row--last-week .stats-row__label {
-  color: #8b7fa8;
-}
-
-.stats-row--this-week .stats-row__label {
-  color: #2e7d52;
-}
-
-.stats-row--next-week .stats-row__label {
-  color: #2e7d8a;
-}
-
-.stats-row--overall .stats-row__label {
-  color: #b8860b;
+  display: none;
 }
 
 .stats-row__bar-wrap {
   flex: 1;
-  height: 10px;
-  background: rgba(26, 46, 26, 0.08);
-  border-radius: 5px;
+  height: 6px;
+  background: var(--track);
+  border-radius: 10px;
   overflow: hidden;
-  min-width: 60px;
+  min-width: 40px;
 }
 
 .stats-row__bar {
   height: 100%;
-  border-radius: 5px;
+  border-radius: 10px;
   transition: width 200ms ease-out;
 }
 
 .stats-row__bar--last-week {
-  background: linear-gradient(90deg, #9b8fb8 0%, #8b7fa8 100%);
+  background: var(--aqua);
 }
 
 .stats-row__bar--this-week {
-  background: linear-gradient(90deg, #2e7d52 0%, #005382 100%);
+  background: var(--green);
 }
 
-.stats-row__bar--next-week {
-  background: linear-gradient(90deg, #3e8d9a 0%, #2e7d8a 100%);
-}
-
+.stats-row__bar--next-week,
 .stats-row__bar--overall {
-  background: linear-gradient(90deg, #e4b028 0%, #d4a017 100%);
+  background: var(--aqua);
 }
 
 .stats-row__value {
   font-size: 14px;
-  font-weight: 600;
-  color: #1a2e1a;
+  font-weight: 700;
+  color: #ffffff;
   min-width: 50px;
+  margin-left: auto;
   text-align: right;
   flex-shrink: 0;
 }
@@ -1948,43 +2067,25 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Row-specific value colors */
-.stats-row--last-week .stats-row__value {
-  color: #8b7fa8;
-}
-
-.stats-row--this-week .stats-row__value {
-  color: #2e7d52;
-}
-
-.stats-row--next-week .stats-row__value {
-  color: #2e7d8a;
-}
-
-.stats-row--overall .stats-row__value {
-  color: #d4a017;
-}
-
 .assignee-suggestions {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 6px;
 }
 
 .assignee-suggestions__option {
-  border: 1px solid rgba(26, 46, 26, 0.35);
-  background: rgba(26, 107, 60, 0.08);
-  color: #1a2e1a;
+  border: none;
+  background: var(--tile);
+  color: #ffffff;
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 .assignee-suggestions__option--active {
-  background: #005382;
-  border-color: #005382;
-  color: #f4f7f2;
+  background: var(--active);
+  color: var(--aqua);
+  font-weight: 650;
 }
 
 /* ── Recurrence input (ported from DoList) ── */
@@ -1992,17 +2093,18 @@ body {
 .recurrence-input__controls {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 12px;
 }
 
 .recurrence-input__toggle-label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   cursor: pointer;
   font-size: 14px;
-  color: #4e7a5e;
+  font-weight: 700;
+  color: #ffffff;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -2020,49 +2122,42 @@ body {
   border: 0;
 }
 
-/* Pill track */
+/* Pill track (after the label text, so the switch sits on the right) */
 .recurrence-input__toggle-track {
+  order: 1;
   display: inline-flex;
   align-items: center;
-  width: 36px;
-  height: 20px;
+  width: 40px;
+  height: 24px;
   border-radius: 999px;
-  background: rgba(26, 46, 26, 0.18);
+  background: rgba(255, 255, 255, 0.28);
   flex-shrink: 0;
   transition: background 150ms ease;
   position: relative;
 }
 
-/* Knob */
 .recurrence-input__toggle-knob {
   position: absolute;
-  left: 2px;
-  width: 16px;
-  height: 16px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: left 150ms ease, background 150ms ease;
 }
 
-/* Checked state — track turns green */
 .recurrence-input__toggle-checkbox:checked + .recurrence-input__toggle-track {
-  background: #005382;
+  background: var(--aqua);
 }
 
-/* Checked state — knob slides right */
 .recurrence-input__toggle-checkbox:checked + .recurrence-input__toggle-track .recurrence-input__toggle-knob {
-  left: 18px;
+  left: 19px;
+  background: var(--fab-ink);
 }
 
-/* Focus ring for keyboard users */
 .recurrence-input__toggle-checkbox:focus-visible + .recurrence-input__toggle-track {
-  outline: 2px solid #005382;
+  outline: 2px solid var(--aqua);
   outline-offset: 2px;
-}
-
-.modal__field--recurrence {
-  margin-top: -6px;
 }
 
 .recurrence-input__row {
@@ -2072,70 +2167,100 @@ body {
   gap: 8px;
 }
 
-.recurrence-input__number {
-  width: 60px;
+.recurrence-input__row select {
+  width: auto;
+  flex: 1 1 110px;
 }
 
+.recurrence-input__number {
+  width: 64px;
+  text-align: center;
+}
+
+/* Segment choice: "from due date" / "from completion". The radios stay in the DOM, hidden. */
 .recurrence-input__anchor {
   display: flex;
-  gap: 12px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--field);
   font-size: 13px;
 }
 
 .recurrence-input__anchor label {
+  position: relative;
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  padding: 10px 3px;
+  border-radius: 11px;
+  text-align: center;
   cursor: pointer;
 }
 
-.recurrence-input__anchor input[type="radio"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: #005382;
-  appearance: auto;
-  -webkit-appearance: auto;
-  border: none;
+.recurrence-input__anchor label:has(input:checked) {
+  background: var(--active);
+  color: var(--aqua);
+  font-weight: 650;
 }
 
-.text-button--danger {
-  color: #d32f2f;
-  font-size: 16px;
+.recurrence-input__anchor label:has(input:focus-visible) {
+  outline: 2px solid var(--aqua);
 }
 
-/* `.modal__body input` would otherwise restyle the recurrence controls. */
+.modal__body .recurrence-input__anchor input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  opacity: 0;
+}
+
 .modal__body .recurrence-input__toggle-checkbox {
   padding: 0;
   border: 0;
 }
 
+/* Without :has() the checked segment cannot be highlighted, so the radios stay visible. */
+@supports not selector(:has(*)) {
+  .modal__body .recurrence-input__anchor input[type="radio"] {
+    position: static;
+    width: 18px;
+    height: 18px;
+    margin: 0 6px 0 0;
+    clip: auto;
+    opacity: 1;
+    accent-color: var(--aqua);
+  }
+}
+
 .modal__body .recurrence-input__number {
-  width: 60px;
+  width: 64px;
 }
 
-.modal__body .recurrence-input__anchor input[type="radio"] {
-  padding: 0;
-  border: none;
-}
-
-/* AI assistant connections (Settings → AI assistants). */
+/* AI assistant connections (Settings → AI assistants). Not restyled in detail yet (follow-up PR); only
+   readable on the dark sheet. */
 .ai-connectors__heading {
-  font-size: 13px;
-  color: #6f6a77;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
 }
 
 .ai-connectors__hint {
   margin: 0;
-  color: #2f2433;
+  color: #ffffff;
   font-size: 14px;
   line-height: 1.45;
 }
 
 .ai-connectors__error {
   margin: 0;
-  color: #d32f2f;
+  color: var(--danger);
   font-size: 14px;
 }
 
@@ -2159,8 +2284,8 @@ body {
   flex-direction: column;
   gap: 4px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(47, 36, 51, 0.15);
-  color: #2f2433;
+  border-bottom: 1px solid #ffffff20;
+  color: #ffffff;
 }
 
 .ai-connectors__item-text {
@@ -2171,7 +2296,7 @@ body {
 }
 
 .ai-connectors__item-text span {
-  color: #6f6a77;
+  color: var(--label);
 }
 
 .ai-connectors__item-actions {
@@ -2192,12 +2317,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #2f2433;
+  color: #ffffff;
 }
 
 .ai-connectors__scope legend {
-  font-size: 13px;
-  color: #6f6a77;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
   padding: 0;
   margin-bottom: 4px;
 }
@@ -2209,20 +2335,20 @@ body {
   font-size: 15px;
 }
 
-/* `.modal__body input` would otherwise restyle the radios and checkboxes. */
+/* The generic sheet field styling skips radios and checkboxes. */
 .modal__body .ai-connectors__option input {
   padding: 0;
   border: none;
   width: 18px;
   height: 18px;
+  accent-color: var(--aqua);
 }
 
 .ai-connectors__lists {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 40vh;
-  overflow-y: auto;
+  /* The sheet's single scroll area scrolls this list too. */
   padding-left: 28px;
 }
 

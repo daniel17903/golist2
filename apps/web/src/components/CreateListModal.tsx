@@ -42,6 +42,19 @@ const CreateListModal = memo(function CreateListModal({
       title={t("modal.createList")}
       onClose={onCancel}
       onSubmit={handleSubmit}
+      pinned={
+        <div className="modal__field">
+          <label htmlFor="new-list-name">{t("common.name")}</label>
+          <input
+            id="new-list-name"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={t("modal.listName")}
+            maxLength={maxTextLength}
+            autoFocus
+          />
+        </div>
+      }
       actions={
         <>
           <button type="button" className="text-button" onClick={onCancel}>
@@ -53,17 +66,6 @@ const CreateListModal = memo(function CreateListModal({
         </>
       }
     >
-      <div className="modal__field">
-        <label htmlFor="new-list-name">{t("common.name")}</label>
-        <input
-          id="new-list-name"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={t("modal.listName")}
-          maxLength={maxTextLength}
-          autoFocus
-        />
-      </div>
       <div className="modal__field">
         <label>{t("listType.label")}</label>
         <ListTypeToggle value={listType} onChange={onListTypeChange} />

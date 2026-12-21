@@ -65,6 +65,21 @@ const JoinListModal = memo(function JoinListModal({
       title={t("modal.joinList")}
       onClose={onCancel}
       onSubmit={handleSubmit}
+      pinned={
+        <div className="modal__field">
+          <label htmlFor="join-list-token">{t("modal.shareToken")}</label>
+          <input
+            id="join-list-token"
+            value={normalizedValue}
+            onChange={(event) => {
+              setPasteError(null);
+              onChange(event.target.value);
+            }}
+            placeholder={t("modal.shareTokenPlaceholder")}
+            autoFocus
+          />
+        </div>
+      }
       actions={
         <>
           <button type="button" className="text-button" onClick={onCancel}>
@@ -76,19 +91,6 @@ const JoinListModal = memo(function JoinListModal({
         </>
       }
     >
-      <div className="modal__field">
-        <label htmlFor="join-list-token">{t("modal.shareToken")}</label>
-        <input
-          id="join-list-token"
-          value={normalizedValue}
-          onChange={(event) => {
-            setPasteError(null);
-            onChange(event.target.value);
-          }}
-          placeholder={t("modal.shareTokenPlaceholder")}
-          autoFocus
-        />
-      </div>
       {canReadClipboard() ? (
         <div className="join-list__paste">
           <button type="button" className="text-button" onClick={handlePaste}>

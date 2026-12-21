@@ -18,7 +18,8 @@ import {
   type VisibleArea,
 } from "./support/simulatedKeyboard";
 
-// Mobile keyboard behaviour of the add / edit dialogs, with a SIMULATED
+// Mobile keyboard behaviour of the add / edit dialogs (add item, todo add/edit, edit item, create list, join list),
+// with a SIMULATED
 // keyboard: headless Chromium has no soft keyboard, so `window.visualViewport`
 // is replaced by a controllable fake (support/simulatedKeyboard.ts) that shrinks
 // `height` and sets `offsetTop` like iOS Safari / Android Chrome do while the
@@ -42,129 +43,51 @@ type KeyboardCase = {
 };
 
 const byKey = (key: string) => viewportCases.find((viewport) => viewport.key === key)!;
+// Viewports that only matter with a keyboard open (not part of the layout regression matrix).
+const extraViewports: ViewportCase[] = [
+  { key: "390x600", width: 390, height: 600 },
+  { key: "667x375 landscape", width: 667, height: 375 },
+];
+const extra = (key: string) => extraViewports.find((viewport) => viewport.key === key)!;
 
 const keyboardCases: KeyboardCase[] = [
   { viewport: byKey("320x568"), height: 260, scrolledOffsetTop: 80 },
+  { viewport: byKey("360x780"), height: 300, scrolledOffsetTop: 100 },
   { viewport: byKey("375x667"), height: 300, scrolledOffsetTop: 90 },
   { viewport: byKey("390x844"), height: 336, scrolledOffsetTop: 120 },
+  { viewport: extra("390x600"), height: 336, scrolledOffsetTop: 100 },
+  { viewport: byKey("412x915"), height: 340, scrolledOffsetTop: 120 },
   { viewport: byKey("430x932"), height: 336, scrolledOffsetTop: 120 },
   { viewport: byKey("844x390 landscape"), height: 200, scrolledOffsetTop: 60 },
+  { viewport: extra("667x375 landscape"), height: 200, scrolledOffsetTop: 50 },
 ];
+
+const isLandscape = (kb: KeyboardCase) => kb.viewport.key.includes("landscape");
 
 type Variant = { label: string; offsetTop: (kb: KeyboardCase) => number };
 const variants: Variant[] = [
   { label: "offsetTop 0", offsetTop: () => 0 },
   { label: "offsetTop > 0", offsetTop: (kb) => kb.scrolledOffsetTop },
+  // iOS can pan the visual viewport to the very bottom: --keyboard-inset is 0 although the keyboard is open.
+  { label: "offsetTop = keyboard height", offsetTop: (kb) => kb.height },
 ];
-
-// Known issues. Each issue gets its own `test.fail()` test per viewport (never bundled with
-// another issue) that runs only the check groups of that issue, in every offsetTop variant it
-// applies to; the regular test excludes exactly those groups, so everything else stays strict.
-// When the redesign fixes an issue, its `test.fail()` tests start passing unexpectedly: delete
-// the rule in `knownIssuesFor`.
-type KnownIssue = { issue: number; reason: string; groups: string[] };
-
-const PANEL_BOTTOM: Omit<KnownIssue, "groups"> = {
-  issue: 402,
-  reason: "dialog panel ends 12px below the visible area (max-height ignores the 60px top padding)",
-};
-const OFFSET_TOP: Omit<KnownIssue, "groups"> = {
-  issue: 403,
-  reason: "dialog is anchored to the layout viewport, so its top (and the input) can sit above visualViewport.offsetTop",
-};
-const LANDSCAPE_TILE: Omit<KnownIssue, "groups"> = {
-  issue: 404,
-  reason: "156px suggestion tiles are taller than the ~100px scroll area in landscape",
-};
-
-// Measured on main (docs/design/brise/baseline-text-keyboard.md):
-//  - #402 (panel bottom below the visible area): add dialog, every case except 430x932 without offset
-//    and the tall phones (390x844, 430x932) with offsetTop > 0
-//  - #403 (panel top / input above the visible area): panel starts at 60px, input at 76px, so any
-//    offsetTop beyond that (80/90/120/120) hits it; landscape (offsetTop 60) does not
-//  - #404: landscape only
-const TODO_CLIPPED_TOP: Omit<KnownIssue, "groups"> = {
-  issue: 412,
-  reason: "a todo dialog at max-height is centred with 56px overflow, so its top 4px lie above the screen",
-};
-
-// Measured: the todo panel starts at y = -4 everywhere (#412); with offsetTop > 0 its top is also
-// above the visible area (#403), and at 390x844 / 430x932 even the title input is.
-const todoKnownIssues = (kb: KeyboardCase, offsetTop: number): KnownIssue[] => {
-  const known: KnownIssue[] = [{ ...TODO_CLIPPED_TOP, groups: ["panel-clipped-top"] }];
-  if (offsetTop > 0) {
-    const tall = kb.viewport.key === "390x844" || kb.viewport.key === "430x932";
-    known.push({ ...OFFSET_TOP, groups: tall ? ["panel-top", "title-visible"] : ["panel-top"] });
-  }
-  return known;
-};
-
-const knownIssuesFor = (title: string, kb: KeyboardCase, offsetTop: number): KnownIssue[] => {
-  const key = kb.viewport.key;
-  const landscape = key.includes("landscape");
-  const known: KnownIssue[] = [];
-  if (title === "add item dialog") {
-    const bottomOvershoots = !((key === "430x932" && offsetTop === 0) || (offsetTop > 0 && (key === "390x844" || key === "430x932")));
-    if (bottomOvershoots) {
-      known.push({ ...PANEL_BOTTOM, groups: ["panel-bottom"] });
-    }
-    if (offsetTop > 0 && !landscape) {
-      known.push({ ...OFFSET_TOP, groups: ["panel-top", "input-visible"] });
-    }
-    if (landscape) {
-      known.push({ ...LANDSCAPE_TILE, groups: ["last-suggestion"] });
-    }
-  }
-  if (title === "todo dialogs") {
-    known.push(...todoKnownIssues(kb, offsetTop));
-  }
-  return known;
-};
-
-type Checks = { enabled: (group: string) => boolean };
 
 // One test per viewport: the page is prepared once, then each keyboard variant runs in turn
 // (`test.slow()`: the scenarios loop over variants and dialogs).
 const registerKeyboardTests = (
   title: string,
   prepare: (app: GoListApp) => Promise<void>,
-  scenario: (app: GoListApp, kb: KeyboardCase, offsetTop: number, checks: Checks) => Promise<void>,
+  scenario: (app: GoListApp, kb: KeyboardCase, offsetTop: number) => Promise<void>,
 ) => {
   for (const kb of keyboardCases) {
-    const label = `${title} @ ${kb.viewport.key}, keyboard ${kb.height}px`;
-    const knownFor = (variant: Variant) => knownIssuesFor(title, kb, variant.offsetTop(kb));
-
-    test(label, async ({ app }) => {
+    test(`${title} @ ${kb.viewport.key}, keyboard ${kb.height}px`, async ({ app }) => {
       test.slow();
       await app.page.setViewportSize({ width: kb.viewport.width, height: kb.viewport.height });
       await prepare(app);
       for (const variant of variants) {
-        const knownGroups = new Set(knownFor(variant).flatMap((entry) => entry.groups));
-        await scenario(app, kb, variant.offsetTop(kb), { enabled: (group) => !knownGroups.has(group) });
+        await scenario(app, kb, variant.offsetTop(kb));
       }
     });
-
-    const issues = new Map<number, string>();
-    for (const variant of variants) {
-      for (const entry of knownFor(variant)) {
-        issues.set(entry.issue, entry.reason);
-      }
-    }
-    for (const [issue, reason] of issues) {
-      test(`${label} [known issue #${issue}]`, async ({ app }) => {
-        // pre-existing, behoben im Redesign, Issue #${issue}: ${reason}
-        test.fail(true, `pre-existing, fixed by the redesign, issue #${issue}: ${reason}`);
-        test.slow();
-        await app.page.setViewportSize({ width: kb.viewport.width, height: kb.viewport.height });
-        await prepare(app);
-        for (const variant of variants) {
-          const groups = new Set(knownFor(variant).filter((entry) => entry.issue === issue).flatMap((entry) => entry.groups));
-          if (groups.size > 0) {
-            await scenario(app, kb, variant.offsetTop(kb), { enabled: (group) => groups.has(group) });
-          }
-        }
-      });
-    }
   }
 };
 
@@ -258,10 +181,11 @@ const freeBackdropPoint = (page: Page) =>
       return null;
     }
     const rect = dialog.getBoundingClientRect();
-    for (let row = 1; row < 20; row += 1) {
-      for (let column = 1; column < 20; column += 1) {
-        const x = rect.left + (rect.width * column) / 20;
-        const y = rect.top + (rect.height * row) / 20;
+    // A full-width bottom sheet covers every interior grid point, so the backdrop strip along the edges counts too.
+    for (let row = 0; row <= 20; row += 1) {
+      for (let column = 0; column <= 20; column += 1) {
+        const x = Math.min(rect.right - 2, Math.max(rect.left + 2, rect.left + (rect.width * column) / 20));
+        const y = Math.min(rect.bottom - 2, Math.max(rect.top + 2, rect.top + (rect.height * row) / 20));
         if (document.elementFromPoint(x, y) === dialog) {
           return { x, y };
         }
@@ -287,26 +211,24 @@ const expectPageLocked = async (page: Page, where: string) => {
 // The dialog's visible panel is the first element inside the role=dialog backdrop.
 const dialogPanel = (page: Page) => page.getByRole("dialog").locator("> *").first();
 
-// Panel edges are separate check groups: "panel-clipped-top" = above the screen (#412 for todo),
-// "panel-top" = above the visible area when offsetTop > 0 (#403), "panel-bottom" = below it (#402).
-const expectPanelInside = async (checks: Checks, where: string, page: Page, area: VisibleArea) => {
+// The sheet sits directly on top of the keyboard (its bottom edge is the top edge of the keyboard) and lies
+// completely inside the visible area: not above the screen, not above `visualViewport.offsetTop`, not below.
+const expectSheetDocked = async (where: string, page: Page, area: VisibleArea) => {
   const panel = await rectOf(dialogPanel(page));
-  if (checks.enabled("panel-clipped-top")) {
-    expect.soft(panel !== null && panel.top >= -0.5, `${where}: dialog panel top ${panel?.top} is on screen`).toBe(true);
-  }
-  if (checks.enabled("panel-top") && area.top > 0) {
-    expect.soft(panel !== null && panel.top >= area.top - 0.5, `${where}: dialog panel top ${panel?.top} inside visible area ${JSON.stringify(area)}`).toBe(true);
-  }
-  if (checks.enabled("panel-bottom")) {
-    expect.soft(panel !== null && panel.bottom <= area.bottom + 0.5, `${where}: dialog panel bottom ${panel?.bottom} inside visible area ${JSON.stringify(area)}`).toBe(true);
-  }
+  expect.soft(panel !== null && panel.top >= -0.5, `${where}: dialog panel top ${panel?.top} is on screen`).toBe(true);
+  expect
+    .soft(panel !== null && panel.top >= area.top - 0.5, `${where}: dialog panel top ${panel?.top} inside visible area ${JSON.stringify(area)}`)
+    .toBe(true);
+  expect
+    .soft(panel !== null && panel.bottom <= area.bottom + 0.5, `${where}: dialog panel bottom ${panel?.bottom} inside visible area ${JSON.stringify(area)}`)
+    .toBe(true);
+  expect
+    .soft(panel !== null && panel.bottom >= area.bottom - 0.5, `${where}: dialog panel bottom ${panel?.bottom} sits on the keyboard (${area.bottom})`)
+    .toBe(true);
 };
 
 // After closing the keyboard the dialog is back at its size and position.
-const expectRestored = async (checks: Checks, where: string, page: Page, before: Rect | null) => {
-  if (!checks.enabled("restore")) {
-    return;
-  }
+const expectRestored = async (where: string, page: Page, before: Rect | null) => {
   expect.soft(await keyboardInsetVar(page), `${where}: --keyboard-inset after closing`).toBe("0px");
   const after = await rectOf(dialogPanel(page));
   expect.soft(after, `${where}: dialog still open after closing the keyboard`).not.toBeNull();
@@ -319,18 +241,14 @@ const expectRestored = async (checks: Checks, where: string, page: Page, before:
 // ---------- shopping list: add item ----------
 
 const historyNames = Array.from({ length: 40 }, (_, index) => `Zutat Nummer ${index + 1}`);
+// Enough visible items that the page behind a dialog is taller than the screen, so a missing scroll lock shows.
+const pageBehindItems = Array.from({ length: 45 }, (_, index) => ({ name: `Vorrat ${index + 1}` }));
 
 registerKeyboardTests(
   "add item dialog",
   // 40 earlier items -> the dialog suggests the 12 most recent (more than fit next to the keyboard).
-  // Plus enough visible items that the page behind the dialog is taller than the screen,
-  // so a missing scroll lock would show.
-  (app) =>
-    seedItems(app, [
-      ...historyNames.map((name) => ({ name, deleted: true })),
-      ...Array.from({ length: 45 }, (_, index) => ({ name: `Vorrat ${index + 1}` })),
-    ]),
-  async (app, kb, offsetTop, checks) => {
+  (app) => seedItems(app, [...historyNames.map((name) => ({ name, deleted: true })), ...pageBehindItems]),
+  async (app, kb, offsetTop) => {
   const page = app.page;
   const where = `[${kb.viewport.key}, kb ${kb.height}, offsetTop ${offsetTop}]`;
 
@@ -342,38 +260,32 @@ registerKeyboardTests(
   await settle(page);
   const panelBefore = await rectOf(dialogPanel(page));
 
-  if (checks.enabled("focus")) {
-    expect.soft(focus, `${where}: focus is set synchronously within the tap`).toEqual({ tag: "INPUT", insideDialog: true });
-  }
+  expect.soft(focus, `${where}: focus is set synchronously within the tap`).toEqual({ tag: "INPUT", insideDialog: true });
 
   await openKeyboard(page, { height: kb.height, offsetTop });
   await settle(page);
   const area = await visibleArea(page);
 
-  if (checks.enabled("focus")) {
-    await expectInsetVar(page, where, kb, offsetTop);
-    await expect.soft(input, `${where}: input still focused with keyboard`).toBeFocused();
-  }
-  if (checks.enabled("input-visible")) {
-    expect.soft(insideVisibleArea(await rectOf(input), area), `${where}: input inside visible area ${JSON.stringify(area)}`).toBe(true);
-  }
-  await expectPanelInside(checks, where, page, area);
-  if (checks.enabled("one-scroller")) {
-    expect.soft(await scrollableAreas(dialog), `${where}: exactly one scroll area in the dialog`).toHaveLength(1);
-    await expectPageLocked(page, where);
-  }
-  if (checks.enabled("last-suggestion")) {
-    const last = await reach(dialog.locator(".item-card").last());
-    expect.soft(last.clipped, `${where}: last suggestion not clipped by a scroll port`).toBe(false);
-    expect.soft(insideVisibleArea(last.rect, last.area), `${where}: last suggestion ${JSON.stringify(last.rect)} inside visible area ${JSON.stringify(last.area)}`).toBe(true);
-    // And the first one is still reachable again.
-    const first = await reach(dialog.locator(".item-card").first());
-    expect.soft(first.clipped, `${where}: first suggestion not clipped`).toBe(false);
-  }
+  await expectInsetVar(page, where, kb, offsetTop);
+  await expect.soft(input, `${where}: input still focused with keyboard`).toBeFocused();
+  expect.soft(insideVisibleArea(await rectOf(input), area), `${where}: input inside visible area ${JSON.stringify(area)}`).toBe(true);
+  await expectSheetDocked(where, page, area);
+  expect.soft(await scrollableAreas(dialog), `${where}: exactly one scroll area in the dialog`).toHaveLength(1);
+  await expectPageLocked(page, where);
+
+  const last = await reach(dialog.locator(".item-card").last());
+  expect.soft(last.clipped, `${where}: last suggestion not clipped by a scroll port`).toBe(false);
+  expect.soft(insideVisibleArea(last.rect, last.area), `${where}: last suggestion ${JSON.stringify(last.rect)} inside visible area ${JSON.stringify(last.area)}`).toBe(true);
+  // The input stays put (pinned) while the suggestions scroll.
+  expect.soft(insideVisibleArea(await rectOf(input), area), `${where}: input still inside visible area after scrolling to the last suggestion`).toBe(true);
+  // And the first one is still reachable again.
+  const first = await reach(dialog.locator(".item-card").first());
+  expect.soft(first.clipped, `${where}: first suggestion not clipped`).toBe(false);
+  expect.soft(insideVisibleArea(first.rect, first.area), `${where}: first suggestion inside visible area`).toBe(true);
 
   await closeKeyboard(page);
   await settle(page);
-  await expectRestored(checks, where, page, panelBefore);
+  await expectRestored(where, page, panelBefore);
 
   // Close the dialog (tap on the backdrop) so the next variant starts clean.
   await dialog.click({ position: { x: 4, y: 4 } });
@@ -381,7 +293,81 @@ registerKeyboardTests(
   },
 );
 
-// ---------- todo list: add and edit ----------
+// ---------- forms: todo add / edit, edit item, create list, join list ----------
+
+// Opens the keyboard on the open form and checks it: the first field stays focused and visible, the sheet sits on the
+// keyboard, at most one scroll area, every control and the submit button reachable inside the visible area. In portrait
+// the first field is pinned (stays visible after scrolling down to the last control); in landscape the short sheet
+// scrolls as one piece instead.
+const checkForm = async (
+  app: GoListApp,
+  kb: KeyboardCase,
+  offsetTop: number,
+  { name, first, submit, minControls }: { name: string; first: Locator; submit: string; minControls: number },
+) => {
+  const page = app.page;
+  const where = `[${kb.viewport.key}, kb ${kb.height}, offsetTop ${offsetTop}] ${name}`;
+  const dialog = page.getByRole("dialog");
+
+  await settle(page);
+  const panelBefore = await rectOf(dialogPanel(page));
+  await openKeyboard(page, { height: kb.height, offsetTop });
+  await settle(page);
+  const area = await visibleArea(page);
+
+  await expectInsetVar(page, where, kb, offsetTop);
+  await expect.soft(first, `${where}: first field focused`).toBeFocused();
+  expect.soft(insideVisibleArea(await rectOf(first), area), `${where}: first field inside visible area ${JSON.stringify(area)}`).toBe(true);
+  await expectSheetDocked(where, page, area);
+  expect.soft((await scrollableAreas(dialog)).length, `${where}: at most one scroll area`).toBeLessThanOrEqual(1);
+  await expectPageLocked(page, where);
+
+  // One round trip: scroll every visible control into view in turn and record where it ends up.
+  const reached = await dialog.evaluate((root) => {
+    const vv = window.visualViewport!;
+    const area = { top: vv.offsetTop, bottom: vv.offsetTop + vv.height, height: vv.height };
+    return Array.from(root.querySelectorAll<HTMLElement>("input, textarea, select, button"))
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        // aria-hidden controls (the sheet's decorative close circle) are not form controls.
+        return box.width >= 8 && box.height >= 8 && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true]");
+      })
+      .map((el) => {
+        el.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const rect = el.getBoundingClientRect();
+        let clipped = false;
+        for (let node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+            const port = node.getBoundingClientRect();
+            clipped ||= rect.top < port.top - 1 || rect.bottom > port.bottom + 1;
+          }
+        }
+        return {
+          id: el.id || el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName.toLowerCase(),
+          top: rect.top,
+          bottom: rect.bottom,
+          clipped,
+          area,
+        };
+      });
+  });
+  expect(reached.length, `${where}: form controls found`).toBeGreaterThanOrEqual(minControls);
+  for (const control of reached) {
+    const label = `${where}: "${control.id}"`;
+    expect.soft(control.clipped, `${label} not clipped by a scroll port`).toBe(false);
+    expect.soft(insideVisibleArea(control, control.area), `${label} [${control.top}, ${control.bottom}] inside visible area ${JSON.stringify(control.area)}`).toBe(true);
+  }
+  const reachedSubmit = await reach(dialog.getByRole("button", { name: submit, exact: true }));
+  expect.soft(insideVisibleArea(reachedSubmit.rect, reachedSubmit.area), `${where}: "${submit}" button reachable`).toBe(true);
+  if (!isLandscape(kb)) {
+    expect.soft(insideVisibleArea(await rectOf(first), area), `${where}: first field still visible after scrolling to the last control (pinned)`).toBe(true);
+  }
+
+  await closeKeyboard(page);
+  await settle(page);
+  await expectRestored(where, page, panelBefore);
+};
 
 registerKeyboardTests(
   "todo dialogs",
@@ -399,96 +385,76 @@ registerKeyboardTests(
       },
     ]);
   },
-  async (app, kb, offsetTop, checks) => {
+  async (app, kb, offsetTop) => {
   const page = app.page;
   const where = `[${kb.viewport.key}, kb ${kb.height}, offsetTop ${offsetTop}]`;
   const dialog = page.getByRole("dialog");
-
-  const checkForm = async (name: string, submit: string) => {
-    // The panel must be at rest before it is measured (a sheet may animate in).
-    await settle(page);
-    const panelBefore = await rectOf(dialogPanel(page));
-    await openKeyboard(page, { height: kb.height, offsetTop });
-    await settle(page);
-    const area = await visibleArea(page);
-    const title = dialog.getByLabel("Title");
-
-    if (checks.enabled("focus")) {
-      await expectInsetVar(page, `${where} ${name}`, kb, offsetTop);
-      await expect.soft(title, `${where} ${name}: title input focused`).toBeFocused();
-    }
-    if (checks.enabled("title-visible")) {
-      expect.soft(insideVisibleArea(await rectOf(title), area), `${where} ${name}: title input inside visible area ${JSON.stringify(area)}`).toBe(true);
-    }
-    await expectPanelInside(checks, `${where} ${name}`, page, area);
-    if (checks.enabled("one-scroller")) {
-      expect.soft((await scrollableAreas(dialog)).length, `${where} ${name}: at most one scroll area`).toBeLessThanOrEqual(1);
-      await expectPageLocked(page, `${where} ${name}`);
-    }
-    if (checks.enabled("fields-reachable")) {
-      // One round trip: scroll every visible control into view in turn and record where it ends up.
-      const reached = await dialog.evaluate((root) => {
-        const vv = window.visualViewport!;
-        const area = { top: vv.offsetTop, bottom: vv.offsetTop + vv.height, height: vv.height };
-        return Array.from(root.querySelectorAll<HTMLElement>("input, textarea, select, button"))
-          .filter((el) => {
-            const box = el.getBoundingClientRect();
-            return box.width >= 8 && box.height >= 8 && getComputedStyle(el).visibility !== "hidden";
-          })
-          .map((el) => {
-            el.scrollIntoView({ block: "nearest", inline: "nearest" });
-            const rect = el.getBoundingClientRect();
-            let clipped = false;
-            for (let node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
-              const style = getComputedStyle(node);
-              if (style.overflowX !== "visible" || style.overflowY !== "visible") {
-                const port = node.getBoundingClientRect();
-                clipped ||= rect.top < port.top - 1 || rect.bottom > port.bottom + 1;
-              }
-            }
-            return {
-              id: el.id || el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName.toLowerCase(),
-              top: rect.top,
-              bottom: rect.bottom,
-              clipped,
-              area,
-            };
-          });
-      });
-      expect(reached.length, `${where} ${name}: form controls found`).toBeGreaterThanOrEqual(6);
-      for (const control of reached) {
-        // The title is covered by the "title-visible" group.
-        if (control.id === "todo-title") {
-          continue;
-        }
-        const label = `${where} ${name}: "${control.id}"`;
-        expect.soft(control.clipped, `${label} not clipped by a scroll port`).toBe(false);
-        expect.soft(insideVisibleArea(control, control.area), `${label} [${control.top}, ${control.bottom}] inside visible area ${JSON.stringify(control.area)}`).toBe(true);
-      }
-      const submitButton = dialog.getByRole("button", { name: submit, exact: true });
-      const reachedSubmit = await reach(submitButton);
-      expect.soft(insideVisibleArea(reachedSubmit.rect, reachedSubmit.area), `${where} ${name}: "${submit}" button reachable`).toBe(true);
-    }
-    await closeKeyboard(page);
-    await settle(page);
-    await expectRestored(checks, `${where} ${name}`, page, panelBefore);
-  };
+  const title = dialog.getByLabel("Title");
 
   // Add: focus must happen inside the tap (see clickAddAndReadFocus).
   const focus = await clickAddAndReadFocus(page);
   await expect(dialog.getByRole("heading", { name: "Add todo" })).toBeVisible();
-  if (checks.enabled("focus")) {
-    expect.soft(focus, `${where}: add todo: focus is set synchronously within the tap`).toEqual({ tag: "INPUT", insideDialog: true });
-  }
-  await checkForm("add todo", "Add");
+  expect.soft(focus, `${where}: add todo: focus is set synchronously within the tap`).toEqual({ tag: "INPUT", insideDialog: true });
+  await checkForm(app, kb, offsetTop, { name: "add todo", first: title, submit: "Add", minControls: 6 });
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
 
   // Edit (due date + recurrence set, so the recurrence controls are expanded).
   await app.openTodo("Plan the weekly family meeting");
-  await expect(dialog.getByLabel("Title")).toHaveValue("Plan the weekly family meeting");
-  await checkForm("edit todo (recurrence expanded)", "Save");
+  await expect(title).toHaveValue("Plan the weekly family meeting");
+  await checkForm(app, kb, offsetTop, { name: "edit todo (recurrence expanded)", first: title, submit: "Save", minControls: 9 });
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
+  },
+);
+
+// The edit dialog focuses the quantity of an item without one (the name otherwise): that field sits below the
+// pinned name (portrait) or below the title and name (landscape, where the whole sheet scrolls) and must still be
+// visible once the keyboard is open.
+for (const [title, quantityOrUnit, focused] of [
+  ["edit item dialog", "1 kg", "Name"],
+  ["edit item without quantity dialog", undefined, "Quantity"],
+] as const) {
+  registerKeyboardTests(
+    title,
+    (app) => seedItems(app, [{ name: "Äpfel", quantityOrUnit }, ...pageBehindItems]),
+    async (app, kb, offsetTop) => {
+      const dialog = app.page.getByRole("dialog");
+      await app.longPress("Äpfel");
+      await expect(dialog.getByRole("heading", { name: "Edit item" })).toBeVisible();
+      await checkForm(app, kb, offsetTop, { name: "edit item", first: dialog.getByLabel(focused), submit: "Save", minControls: 4 });
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+    },
+  );
+}
+
+registerKeyboardTests(
+  "create list dialog",
+  (app) => seedItems(app, pageBehindItems),
+  async (app, kb, offsetTop) => {
+    const page = app.page;
+    const dialog = page.getByRole("dialog");
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Create new list" }).click();
+    await expect(dialog.getByRole("heading", { name: "Create new list" })).toBeVisible();
+    await checkForm(app, kb, offsetTop, { name: "create list", first: dialog.getByRole("textbox", { name: "Name" }), submit: "Create", minControls: 4 });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+  },
+);
+
+registerKeyboardTests(
+  "join list dialog",
+  (app) => seedItems(app, pageBehindItems),
+  async (app, kb, offsetTop) => {
+    const page = app.page;
+    const dialog = page.getByRole("dialog");
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Join list" }).click();
+    await expect(dialog.getByRole("heading", { name: "Join shared list" })).toBeVisible();
+    await checkForm(app, kb, offsetTop, { name: "join list", first: dialog.getByRole("textbox", { name: "Share token or link" }), submit: "Join", minControls: 3 });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
   },
 );

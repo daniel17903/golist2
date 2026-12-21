@@ -52,11 +52,7 @@ const TodoStatsModal = memo(function TodoStatsModal({ isOpen, rows, onClose }: T
     <Modal
       title={t("todo.stats.title")}
       onClose={onClose}
-      actions={
-        <button type="button" className="text-button" onClick={onClose}>
-          {t("common.close")}
-        </button>
-      }
+      closeLabel={t("common.close")}
     >
       {rows.length === 0 ? (
         <p className="stats-empty">{t("todo.stats.empty")}</p>
