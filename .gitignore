@@ -5,6 +5,7 @@ dist/
 .DS_Store
 
 # Playwright E2E output
+test-results/
 apps/web/test-results/
 apps/web/playwright-report/
 

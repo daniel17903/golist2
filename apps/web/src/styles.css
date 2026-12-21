@@ -299,7 +299,6 @@ body {
 .fab svg {
   width: 46px;
   height: 46px;
-  stroke-width: 3.6;
 }
 
 .add-panel {
@@ -319,6 +318,11 @@ body {
   gap: var(--grid-gap);
   padding: 0 10px;
   color: #ffffff;
+  /* The pop-in (scale 1.06 + rotation) and the grid glide of the outer tiles reach past the
+     viewport edge for a few frames; without this the body (the scroller) gets a horizontal
+     scroll area at 320px. `clip` cuts at the padding box (= the viewport edge), so nothing
+     inside the screen is hidden, and it does not make the grid a scroll container. */
+  overflow-x: clip;
 }
 
 @media (min-width: 421px) {
@@ -592,6 +596,11 @@ body {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* After the shared rule above, so it wins: the cart is drawn thicker. */
+.fab svg {
+  stroke-width: 3.6;
 }
 
 .modal-backdrop {

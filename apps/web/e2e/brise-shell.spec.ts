@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { waitForAnimationsToFinish } from "./support/layout";
 
 // Brise main view: tokens, header, bottom bar, tiles, empty state and the
 // explicit "Save" button of the inline rename (docs/design/brise/brise-reference.md).
@@ -105,6 +106,8 @@ test.describe("Brise main view", () => {
     await expect(fab).toHaveText("");
     await expect(fab.locator("svg")).toHaveAttribute("viewBox", "0 0 48 48");
     await expect(fab.locator("circle")).toHaveCount(2);
+    // The FAB's stroke is thicker than the 2px of the other line icons (a later shared rule must not win).
+    expect(await fab.locator("svg").evaluate((svg) => getComputedStyle(svg).strokeWidth)).toBe("3.6px");
 
     // The bar is --bar with a round cut-out for the FAB.
     const bar = await app.page.locator(".bottom-bar").evaluate((element) => getComputedStyle(element).backgroundImage);
@@ -147,10 +150,28 @@ test.describe("Brise main view", () => {
   test("a 320px phone shows three tiles per row and does not scroll sideways", async ({ app }) => {
     await app.page.setViewportSize({ width: 320, height: 568 });
     // One category, so the four tiles share rows (each category starts a new row).
-    for (const name of ["Apples", "Bananas", "Pears", "Grapes"]) {
+    for (const name of ["Apples", "Bananas", "Pears"]) {
       await app.addItem(name);
     }
-    // Layout boxes (offset*), so a running pop-in animation cannot skew the numbers.
+    // The pop-in (scale 1.06 + rotation) and the grid glide must not widen the scroll area while they run:
+    // sample the scroll width on every frame while the fourth tile appears.
+    await app.page.evaluate(() => {
+      const sample = { max: 0 };
+      Object.assign(window, { scrollWidthSample: sample });
+      const tick = () => {
+        sample.max = Math.max(sample.max, document.documentElement.scrollWidth, document.body.scrollWidth);
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await app.addItem("Grapes");
+    await waitForAnimationsToFinish(app.page);
+    const maxScrollWidthDuringAnimation = await app.page.evaluate(() => {
+      const sample: unknown = Reflect.get(window, "scrollWidthSample");
+      return typeof sample === "object" && sample !== null && "max" in sample ? Number(sample.max) : -1;
+    });
+    expect(maxScrollWidthDuringAnimation, "scroll width while the pop-in runs").toBeLessThanOrEqual(320);
+    // Layout boxes (offset*), so the final geometry is measured, not an animated frame.
     const layout = await app.page.evaluate(() => {
       const tiles = [...document.querySelectorAll<HTMLElement>("main.list-grid .item-card")];
       const grid = document.querySelector<HTMLElement>("main.list-grid")!;
