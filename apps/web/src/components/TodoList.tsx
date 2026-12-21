@@ -1,4 +1,14 @@
-import { Fragment, memo, useCallback, useMemo, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type MouseEvent,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import type { Item } from "@golist/shared/domain/types";
 import { formatDueDate } from "../domain/dueDate";
 import { parseRecurrence } from "../domain/recurrence";
@@ -39,6 +49,21 @@ const TodoRow = memo(function TodoRow({
   onClick,
 }: TodoRowProps) {
   const { locale, t } = useI18n();
+  const rowRef = useRef<HTMLButtonElement>(null);
+
+  // The exit animation collapses the row from its real height (titles wrap, so
+  // rows are not a fixed height). Measure it before the first frame, with the
+  // animation switched off for the read (its keyframes clamp max-height); until
+  // the variable is set, they fall back to a default start height.
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (isExiting && row) {
+      row.style.animationName = "none";
+      const height = row.offsetHeight;
+      row.style.animationName = "";
+      row.style.setProperty("--todo-exit-height", `${height}px`);
+    }
+  }, [isExiting]);
 
   // Meta line: "date · person · ↻ repeat"; parts that are not set are left out.
   const metaParts: { key: string; node: ReactNode }[] = [];
@@ -69,6 +94,7 @@ const TodoRow = memo(function TodoRow({
 
   return (
     <button
+      ref={rowRef}
       type="button"
       data-item-id={item.id}
       className={`todo-item${isPressing ? " todo-item--pressing" : ""}${isExiting ? " todo-item--exit" : ""}`}

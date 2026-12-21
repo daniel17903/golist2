@@ -87,6 +87,38 @@ test.describe("todo lists", () => {
     await expect(app.todoRow("Mop floor").locator(".todo-item__due-date")).toHaveCount(0);
   });
 
+  test("the exit animation of a tall (wrapped) todo starts at the row's full height", async ({ app }) => {
+    await app.createList("Chores", { listType: "todo" });
+    const title = "Wash the very long list of dishes after the big family dinner on Sunday evening please";
+    await app.addTodo({ title, assignedTo: "Alex", points: 3 });
+    const row = app.todoRow(title);
+    const height = (await row.boundingBox())?.height ?? 0;
+    // Three wrapped title lines plus the meta line: clearly taller than the old 80px start value.
+    expect(height).toBeGreaterThan(100);
+
+    await app.page.evaluate(() => {
+      document.addEventListener(
+        "animationstart",
+        (event) => {
+          const target = event.target;
+          if (target instanceof HTMLElement && target.classList.contains("todo-item")) {
+            Reflect.set(window, "__todoExitStart", {
+              maxHeight: getComputedStyle(target).maxHeight,
+              height: target.getBoundingClientRect().height,
+            });
+          }
+        },
+        { once: true },
+      );
+    });
+    await row.click();
+    await expect(row).toHaveCount(0);
+
+    const start = await app.page.evaluate(() => Reflect.get(window, "__todoExitStart"));
+    expect(parseFloat(start.maxHeight)).toBeCloseTo(height, 0);
+    expect(start.height).toBeCloseTo(height, 0);
+  });
+
   test("todos can be completed and the list type switched with the keyboard", async ({ app }) => {
     await app.createList("Chores", { listType: "todo" });
     await app.addTodo({ title: "Dust shelves" });
