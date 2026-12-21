@@ -46,11 +46,7 @@ const TodoRow = memo(function TodoRow({
       }}
       onClick={onClick}
     >
-      <span className="todo-item__checkbox" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" fill="none" />
-        </svg>
-      </span>
+      <span className="todo-item__checkbox" aria-hidden="true" />
       <span className="todo-item__content">
         <span className="todo-item__title">{item.name}</span>
         <span className="todo-item__meta">
@@ -78,6 +74,8 @@ const TodoRow = memo(function TodoRow({
 
 type TodoListProps = {
   items: Item[];
+  /** False until the first load from IndexedDB finished (no "All done!" flash before that). */
+  isLoaded: boolean;
   exitingItemIds: Set<string>;
   onExitComplete: (itemId: string) => void;
   longPressTriggeredRef: MutableRefObject<boolean>;
@@ -92,6 +90,7 @@ type TodoListProps = {
 
 const TodoList = memo(function TodoList({
   items,
+  isLoaded,
   exitingItemIds,
   onExitComplete,
   longPressTriggeredRef,
@@ -123,7 +122,7 @@ const TodoList = memo(function TodoList({
 
   return (
     <main className="todo-list" aria-label={t("todo.listLabel")}>
-      {items.length === 0 ? <EmptyState hint={t("todo.empty")} /> : null}
+      {isLoaded && items.length === 0 ? <EmptyState hint={t("todo.empty")} /> : null}
       {items.map((item) => (
         <TodoRow
           key={item.id}

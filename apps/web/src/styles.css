@@ -169,6 +169,11 @@ body {
   color: var(--label);
 }
 
+/* The caret alone is a weak focus cue: underline the row in aqua while editing. */
+.title-edit input:focus-visible {
+  box-shadow: 0 2px 0 var(--aqua);
+}
+
 .title-edit input::selection {
   background: var(--active);
   color: #ffffff;
@@ -204,7 +209,7 @@ body {
 .backend-log-panel {
   position: fixed;
   right: 12px;
-  bottom: 72px;
+  bottom: calc(110px + env(safe-area-inset-bottom));
   width: min(460px, calc(100% - 24px));
   max-height: 220px;
   background: rgba(11, 31, 42, 0.9);
@@ -1627,10 +1632,6 @@ body {
   height: 19px;
   border-radius: 50%;
   border: 2px solid #ffffff;
-}
-
-.todo-item__checkbox svg {
-  display: none;
 }
 
 .todo-item__content {

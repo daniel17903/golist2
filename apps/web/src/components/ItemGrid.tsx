@@ -6,6 +6,8 @@ import { useGridLayoutAnimation } from "../hooks/useGridLayoutAnimation";
 
 type ItemGridProps = {
   items: Item[];
+  /** False until the first load from IndexedDB finished (no "All done!" flash before that). */
+  isLoaded: boolean;
   listId: string | undefined;
   exitingItemIds: Set<string>;
   onExitComplete: (itemId: string) => void;
@@ -19,6 +21,7 @@ type ItemGridProps = {
 
 const ItemGrid = memo(function ItemGrid({
   items,
+  isLoaded,
   listId,
   exitingItemIds,
   onExitComplete,
@@ -47,7 +50,7 @@ const ItemGrid = memo(function ItemGrid({
 
   return (
     <main ref={gridRef} className="list-grid">
-      {items.length === 0 ? <EmptyState /> : null}
+      {isLoaded && items.length === 0 ? <EmptyState /> : null}
       {items.map((item) => (
         <ItemCard
           key={item.id}
