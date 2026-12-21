@@ -31,6 +31,7 @@ import { useItemExitAnimation } from "./hooks/useItemExitAnimation";
 import { useInviteLanding } from "./hooks/useInviteLanding";
 import { useJoinListDialog } from "./hooks/useJoinListDialog";
 import { useKeyboardInset } from "./hooks/useKeyboardInset";
+import { useListsColumn } from "./hooks/useListsColumn";
 import { useLanguageSuggestion } from "./hooks/useLanguageSuggestion";
 import { useLongPressItem } from "./hooks/useLongPressItem";
 import { usePopupStack } from "./hooks/usePopupStack";
@@ -101,7 +102,10 @@ const App = () => {
   } = useAppState();
 
   const { stack, isPopupOpenRef, openPopup, closePopup, closeTopPopup } = usePopupStack();
-  const isDrawerOpen = stack.includes("drawer");
+  // On desktop the lists are a permanent column (plain layout, not a popup), so
+  // an overlay drawer that was open when the window grew is closed, not carried over.
+  const hasListsColumn = useListsColumn();
+  const isDrawerOpen = !hasListsColumn && stack.includes("drawer");
   const isAddDialogOpen = stack.includes("add-item");
   const isCreateListModalOpen = stack.includes("create-list");
   const isJoinListModalOpen = stack.includes("join-list");
@@ -164,6 +168,12 @@ const App = () => {
 
   useAppBootstrap({ onShareLinkJoinFailed: handleJoinFailed, onIosShareLink: showInviteLanding });
   useReportDeviceLists({ lists, deviceId, isLoaded, backendSharingEnabled, backendConnection });
+
+  useEffect(() => {
+    if (hasListsColumn) {
+      closePopup("drawer");
+    }
+  }, [hasListsColumn, closePopup]);
 
   const activeListTypeRef = useRef(activeListType);
   useEffect(() => { activeListTypeRef.current = activeListType; });
@@ -407,7 +417,7 @@ const App = () => {
   const showBackendLogs = __ENVIRONMENT__ !== "production";
 
   return (
-    <div className="app">
+    <div className={`app${hasListsColumn ? " app--lists-column" : ""}`}>
       <div
         ref={pullIndicatorRef}
         className={`pull-refresh-indicator${isPullRefreshing ? " pull-refresh-indicator--active" : ""}`}
@@ -474,6 +484,7 @@ const App = () => {
       )}
 
       <BottomBar
+        showListMenu={!hasListsColumn}
         onOpenDrawer={handleOpenDrawer}
         onAddItem={handleOpenAddDialog}
         backendConnection={backendConnection}
@@ -494,6 +505,7 @@ const App = () => {
       {showBackendLogs ? <BackendLogPanel /> : null}
 
       <ListsDrawer
+        permanent={hasListsColumn}
         isOpen={isDrawerOpen}
         lists={lists}
         activeListId={activeListId}

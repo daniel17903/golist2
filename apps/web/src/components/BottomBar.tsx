@@ -2,6 +2,8 @@ import { memo, useState } from "react";
 import { useI18n } from "../i18n";
 
 type BottomBarProps = {
+  /** False next to the permanent lists column: the menu button is left out, its space stays. */
+  showListMenu: boolean;
   onOpenDrawer: () => void;
   onAddItem: () => void;
   onShareList: () => void;
@@ -10,7 +12,7 @@ type BottomBarProps = {
   isBackendBusy: boolean;
 };
 
-const BottomBar = memo(function BottomBar({ onOpenDrawer, onAddItem, onShareList, canShareList, backendConnection, isBackendBusy }: BottomBarProps) {
+const BottomBar = memo(function BottomBar({ showListMenu, onOpenDrawer, onAddItem, onShareList, canShareList, backendConnection, isBackendBusy }: BottomBarProps) {
   const { t } = useI18n();
   const [showOfflineInfo, setShowOfflineInfo] = useState(false);
   const showOfflineBadge = backendConnection === "offline";
@@ -18,16 +20,20 @@ const BottomBar = memo(function BottomBar({ onOpenDrawer, onAddItem, onShareList
 
   return (
     <footer className="bottom-bar">
-      <button
-        className="bottom-icon"
-        type="button"
-        aria-label={t("bottom.openListMenu")}
-        onClick={onOpenDrawer}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 6h18M3 12h18M3 18h18" />
-        </svg>
-      </button>
+      {showListMenu ? (
+        <button
+          className="bottom-icon"
+          type="button"
+          aria-label={t("bottom.openListMenu")}
+          onClick={onOpenDrawer}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      ) : (
+        <span className="bottom-icon bottom-icon--placeholder" aria-hidden="true" />
+      )}
       <button className="fab" type="button" onClick={onAddItem} aria-label={t("bottom.addItem")}>
         {/* "Cart" symbol: curved arrow + cart (Brise reference), no plus. */}
         <svg viewBox="0 0 48 48" aria-hidden="true">

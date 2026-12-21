@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
 import { resolveListType, type Item, type List, type ListType } from "@golist/shared/domain/types";
 import { sortListsByLastUsed } from "../domain/listRecency";
 import { formatRelativeElapsedTime } from "../domain/relativeTime";
@@ -6,6 +6,12 @@ import { useI18n } from "../i18n";
 import { useStore } from "../state/useStore";
 
 type ListsDrawerProps = {
+  /**
+   * Permanent lists column (desktop): plain layout next to the list, not a
+   * popup. It has no backdrop, no swipe gestures and no close button, and
+   * `isOpen`/`onOpen`/`onClose` are ignored.
+   */
+  permanent?: boolean;
   isOpen: boolean;
   lists: List[];
   activeListId: string | null | undefined;
@@ -35,18 +41,21 @@ const noItems: Item[] = [];
 
 const EDGE_SWIPE_WIDTH = 28;
 
-// Drawer row icon per list type: a shopping cart for shopping lists, a
-// checklist for todo lists.
+// Drawer row icon per list type (line icons of the Brise reference): a
+// shopping cart for shopping lists, a checklist for todo lists.
 const listTypeIconPaths: Record<ListType, string> = {
-  shopping:
-    "M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z",
-  todo:
-    "M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z",
+  shopping: "M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1",
+  todo: "M2 6l2 2 4-5M11 6h10M2 16l2 2 4-5M11 16h10",
 };
 
 const getCurrentTimestamp = () => Date.now();
 
+// The permanent column never closes, so its "Updated ..." labels are
+// refreshed on a timer instead of when the drawer opens.
+const LABEL_REFRESH_MS = 60_000;
+
 const ListsDrawer = memo(function ListsDrawer({
+  permanent = false,
   isOpen,
   lists,
   activeListId,
@@ -75,7 +84,8 @@ const ListsDrawer = memo(function ListsDrawer({
   if ((isOpen || isDragging) && !isShown) {
     setIsShown(true);
   }
-  const items = useStore((s) => (isShown ? s.items : noItems));
+  // The permanent column is always visible, so it always follows the items.
+  const items = useStore((s) => (isShown || permanent ? s.items : noItems));
 
   // Most recently used list first. The order is taken when the drawer starts
   // to open, so picking a list doesn't reshuffle the rows as it slides out.
@@ -89,7 +99,17 @@ const ListsDrawer = memo(function ListsDrawer({
       setShownLastUsedAt(liveLastUsedAt);
     }
   }
-  const sortedLists = useMemo(() => sortListsByLastUsed(lists, shownLastUsedAt), [lists, shownLastUsedAt]);
+  // The permanent column has no "opens" moment to take the order at, so it
+  // follows the live recency (the active list moves to the top when picked).
+  const orderLastUsedAt = permanent ? liveLastUsedAt : shownLastUsedAt;
+  const sortedLists = useMemo(() => sortListsByLastUsed(lists, orderLastUsedAt), [lists, orderLastUsedAt]);
+
+  const [, setLabelClock] = useState(0);
+  useEffect(() => {
+    if (!permanent) {return;}
+    const timer = window.setInterval(() => setLabelClock((tick) => tick + 1), LABEL_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [permanent]);
 
   const lastUpdatedAtByList = useMemo(() => {
     const updatedAtByList = new Map<string, number>();
@@ -214,6 +234,112 @@ const ListsDrawer = memo(function ListsDrawer({
     }
   };
 
+  const panel = (
+    <>
+      <div className="drawer__head">
+        <h2 className="drawer__title">{t("drawer.myLists")}</h2>
+        {permanent ? null : (
+          <button type="button" className="drawer__close" aria-label={t("common.close")} onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <div className="drawer__section">
+        <div className="drawer__list">
+          {sortedLists.map((list) => {
+            const isConfirmingDelete = confirmDeleteListId === list.id;
+            const isActive = list.id === activeListId;
+            const listType = resolveListType(list);
+
+            return (
+              <div key={list.id} className={`drawer__item ${isActive ? "drawer__item--active" : ""}`}>
+                <button
+                  type="button"
+                  className={`drawer__item-button ${isActive ? "drawer__item-button--active" : ""}`}
+                  onClick={() => onSelectList(list.id)}
+                >
+                  <span className="drawer__item-icon" aria-hidden="true" data-list-type={listType}>
+                    <svg viewBox="0 0 24 24">
+                      <path d={listTypeIconPaths[listType]} />
+                    </svg>
+                  </span>
+                  <span className="drawer__item-copy">
+                    <span className="drawer__item-label">{list.name}</span>
+                    <span className="visually-hidden">{t(`listType.${listType}`)}</span>
+                    <span className="drawer__item-meta">
+                      {t("drawer.openUpdated", {
+                        updated: formatLastUpdated(lastUpdatedAtByList.get(list.id) ?? list.updatedAt),
+                      })}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`drawer__delete ${isConfirmingDelete ? "drawer__delete--confirm" : ""}`}
+                  aria-label={
+                    isConfirmingDelete
+                      ? t("drawer.confirmDelete", { name: list.name })
+                      : t("drawer.delete", { name: list.name })
+                  }
+                  disabled={!canDelete}
+                  onClick={() => {
+                    if (isConfirmingDelete) {
+                      onDeleteList(list.id);
+                      setConfirmDeleteListId(null);
+                      return;
+                    }
+
+                    setConfirmDeleteListId(list.id);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
+                  </svg>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {nextDeleteLabel ? <p className="drawer__delete-hint">{t("drawer.tapAgainToDelete", { name: nextDeleteLabel })}</p> : null}
+        <div className="drawer__actions">
+          <button type="button" className="drawer__new drawer__new--primary" onClick={onCreateList}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {t("drawer.createList")}
+          </button>
+          <button type="button" className="drawer__new drawer__new--secondary" onClick={onJoinList}>
+            {t("drawer.joinList")}
+          </button>
+        </div>
+      </div>
+
+      <button type="button" className="drawer__settings" onClick={onOpenSettings}>
+        <span>{t("drawer.settings")}</span>
+        <span className="drawer__settings-chevron" aria-hidden="true">›</span>
+      </button>
+
+      <div className="drawer__legal-actions" role="group" aria-label={t("drawer.legal")}>
+        <button type="button" className="drawer__legal-button" onClick={onOpenImprint}>
+          {t("drawer.imprint")}
+        </button>
+        <button type="button" className="drawer__legal-button" onClick={onOpenPrivacy}>
+          {t("drawer.privacy")}
+        </button>
+      </div>
+    </>
+  );
+
+  if (permanent) {
+    return (
+      <aside className="drawer drawer--permanent" aria-label={t("drawer.myLists")}>
+        {panel}
+      </aside>
+    );
+  }
+
   return (
     <>
       {!isOpen ? (
@@ -256,121 +382,7 @@ const ListsDrawer = memo(function ListsDrawer({
           onPointerCancel={handleDragEnd}
           onTransitionEnd={handleTransitionEnd}
         >
-          <div className="drawer__header">
-            <span>GoList</span>
-          </div>
-          <div className="drawer__section">
-            <p className="drawer__title">{t("drawer.myLists")}</p>
-            <div className="drawer__list">
-              {sortedLists.map((list) => {
-                const isConfirmingDelete = confirmDeleteListId === list.id;
-                const listType = resolveListType(list);
-
-                return (
-                  <div key={list.id} className="drawer__item">
-                    <button
-                      type="button"
-                      className={`drawer__item-button ${
-                        list.id === activeListId ? "drawer__item-button--active" : ""
-                      }`}
-                      onClick={() => onSelectList(list.id)}
-                    >
-                      <span className="drawer__item-icon" aria-hidden="true" data-list-type={listType}>
-                        <svg viewBox="0 0 24 24">
-                          <path d={listTypeIconPaths[listType]} fill="currentColor" />
-                        </svg>
-                      </span>
-                      <span className="drawer__item-copy">
-                        <span className="drawer__item-label">{list.name}</span>
-                        <span className="visually-hidden">{t(`listType.${listType}`)}</span>
-                        <span className="drawer__item-meta">
-                          {t("drawer.openUpdated", {
-                            updated: formatLastUpdated(lastUpdatedAtByList.get(list.id) ?? list.updatedAt),
-                          })}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`drawer__delete ${isConfirmingDelete ? "drawer__delete--confirm" : ""}`}
-                      aria-label={
-                        isConfirmingDelete
-                          ? t("drawer.confirmDelete", { name: list.name })
-                          : t("drawer.delete", { name: list.name })
-                      }
-                      disabled={!canDelete}
-                      onClick={() => {
-                        if (isConfirmingDelete) {
-                          onDeleteList(list.id);
-                          setConfirmDeleteListId(null);
-                          return;
-                        }
-
-                        setConfirmDeleteListId(list.id);
-                      }}
-                    >
-                      {isConfirmingDelete ? "OK" : (
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-4.5l-1-1z"
-                            fill="currentColor"
-                          />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-              {nextDeleteLabel ? <p className="drawer__delete-hint">{t("drawer.tapAgainToDelete", { name: nextDeleteLabel })}</p> : null}
-              <button type="button" className="drawer__new" onClick={onCreateList}>
-                <span className="drawer__item-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor" />
-                  </svg>
-                </span>
-                {t("drawer.createList")}
-              </button>
-              <button type="button" className="drawer__new" onClick={onJoinList}>
-                <span className="drawer__item-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm-6 14a6 6 0 0 1 12 0H6Zm13-4v-3h-3v-2h3V7h2v3h3v2h-3v3h-2Z" fill="currentColor" />
-                  </svg>
-                </span>
-                {t("drawer.joinList")}
-              </button>
-            </div>
-          </div>
-
-          <div className="drawer__legal-actions" aria-label={t("drawer.legal")}>
-            <button type="button" className="drawer__legal-button" onClick={onOpenImprint}>
-              <span className="drawer__item-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path d="M4 4h16v16H4V4zm2 2v12h12V6H6zm2 2h8v2H8V8zm0 4h8v2H8v-2z" fill="currentColor" />
-                </svg>
-              </span>
-              {t("drawer.imprint")}
-            </button>
-            <button type="button" className="drawer__legal-button" onClick={onOpenPrivacy}>
-              <span className="drawer__item-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3zm0 3.18 5 1.88V11c0 4.04-2.59 7.9-5 9.25-2.41-1.35-5-5.21-5-9.25V7.06l5-1.88zM11 9h2v5h-2V9zm0 6h2v2h-2v-2z" fill="currentColor" />
-                </svg>
-              </span>
-              {t("drawer.privacy")}
-            </button>
-          </div>
-
-          <button type="button" className="drawer__settings" onClick={onOpenSettings}>
-            <span>{t("drawer.settings")}</span>
-            <span className="drawer__item-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54a7.2 7.2 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94c0 .32.02.63.05.94L2.82 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-          </button>
+          {panel}
         </aside>
       </div>
     </>
