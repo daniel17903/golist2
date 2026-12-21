@@ -405,6 +405,8 @@ registerKeyboardTests(
   const dialog = page.getByRole("dialog");
 
   const checkForm = async (name: string, submit: string) => {
+    // The panel must be at rest before it is measured (a sheet may animate in).
+    await settle(page);
     const panelBefore = await rectOf(dialogPanel(page));
     await openKeyboard(page, { height: kb.height, offsetTop });
     await settle(page);
@@ -485,7 +487,6 @@ registerKeyboardTests(
   // Edit (due date + recurrence set, so the recurrence controls are expanded).
   await app.openTodo("Plan the weekly family meeting");
   await expect(dialog.getByLabel("Title")).toHaveValue("Plan the weekly family meeting");
-  await settle(page);
   await checkForm("edit todo (recurrence expanded)", "Save");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);

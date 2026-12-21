@@ -1,7 +1,13 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import type { ListType } from "@golist/shared/domain/types";
 import ListTypeToggle from "./ListTypeToggle";
 import { useI18n } from "../i18n";
+
+// Keeps focus in the name input while a button next to it is pressed (the
+// rename group saves when focus leaves it).
+const keepFocus = (event: PointerEvent<HTMLButtonElement>) => {
+  event.preventDefault();
+};
 
 type AppHeaderProps = {
   activeListName: string;
@@ -54,8 +60,20 @@ const AppHeader = memo(function AppHeader({
     setIsEditingName(false);
   }, []);
 
+  // The explicit "Save" button does what Enter does. An empty name keeps the
+  // edit mode open, so the blur save must stay armed in that case.
+  const handlePressSave = useCallback(() => {
+    if (renameValue.trim()) {
+      skipBlurSaveRef.current = true;
+    }
+    handleSaveRename();
+  }, [renameValue, handleSaveRename]);
+
   return (
-    <header className="app__header" aria-label={t("header.activeList")}>
+    <header
+      className={`app__header${isEditingName ? " app__header--editing" : ""}`}
+      aria-label={t("header.activeList")}
+    >
       <div className="header-card">
         <div className="title-row">
           {isEditingName ? (
@@ -76,27 +94,37 @@ const AppHeader = memo(function AppHeader({
                 handleSaveRename();
               }}
             >
-              <input
-                ref={renameInputRef}
-                value={renameValue}
-                onChange={(event) => setRenameValue(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    // Saving unmounts the input, which can still fire blur —
-                    // skip it so the rename isn't saved twice.
-                    skipBlurSaveRef.current = true;
-                    handleSaveRename();
-                  }
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    skipBlurSaveRef.current = true;
-                    handleCancelRename();
-                  }
-                }}
-                aria-label={t("modal.listName")}
-                maxLength={120}
-              />
+              <div className="title-edit__row">
+                <input
+                  ref={renameInputRef}
+                  value={renameValue}
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      // Saving unmounts the input, which can still fire blur —
+                      // skip it so the rename isn't saved twice.
+                      skipBlurSaveRef.current = true;
+                      handleSaveRename();
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      skipBlurSaveRef.current = true;
+                      handleCancelRename();
+                    }
+                  }}
+                  aria-label={t("modal.listName")}
+                  maxLength={120}
+                />
+                <button
+                  type="button"
+                  className="title-edit__save"
+                  onPointerDown={keepFocus}
+                  onClick={handlePressSave}
+                >
+                  {t("common.save")}
+                </button>
+              </div>
               {/* Editing a list also lets you switch its type. */}
               <ListTypeToggle value={activeListType} onChange={onChangeListType} />
             </div>
@@ -117,10 +145,7 @@ const AppHeader = memo(function AppHeader({
                 aria-label={t("header.openStats")}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M5 9.2h2.6V19H5V9.2zm5.7-4.2h2.6V19h-2.6V5zm5.7 7.1H19V19h-2.6v-6.9z"
-                    fill="currentColor"
-                  />
+                  <path d="M6 19v-6m6 6V5m6 14V9" />
                 </svg>
               </button>
             </>
