@@ -1,5 +1,5 @@
 import { maxTextLength } from "@golist/shared/domain/types";
-import { memo, useImperativeHandle, useMemo, useRef, type Ref } from "react";
+import { memo, useCallback, useImperativeHandle, useMemo, useRef, type FormEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { getItemIcon } from "../domain/categories";
 import { parseItemInput } from "../domain/inputParser";
@@ -117,6 +117,14 @@ const AddItemDialog = memo(function AddItemDialog({
   );
   const trimmedItemName = itemName.trim();
 
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      void onAddItem();
+    },
+    [onAddItem],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
@@ -135,10 +143,7 @@ const AddItemDialog = memo(function AddItemDialog({
       title={t("bottom.addItem")}
       closeLabel={t("common.close")}
       onClose={onClose}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void onAddItem();
-      }}
+      onSubmit={handleSubmit}
       pinned={
         <input
           ref={inputRef}

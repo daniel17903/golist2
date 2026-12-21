@@ -55,6 +55,8 @@ const TodoFormModal = memo(function TodoFormModal({
       title={mode === "add" ? t("todo.addTitle") : t("todo.editTitle")}
       onClose={onCancel}
       onSubmit={handleSubmit}
+      // Edit mode has Delete/Save only: the close circle is then the way out without either.
+      closeLabel={mode === "edit" ? t("common.close") : undefined}
       pinned={
         <div className="modal__field">
           <label htmlFor={TODO_TITLE_INPUT_ID}>{t("todo.title")}</label>

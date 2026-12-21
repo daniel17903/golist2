@@ -5,12 +5,24 @@ const KEYBOARD_INSET_CSS_VAR = "--keyboard-inset";
 // while the keyboard is open). Sheets use it as their top limit so they never start above the visible area.
 const KEYBOARD_OFFSET_TOP_CSS_VAR = "--keyboard-offset-top";
 
+let lastVisibleHeight = Infinity;
+
+// A focused field that sits below the fixed part of a sheet (e.g. the quantity of an item without one, in
+// landscape where the whole sheet scrolls) can end up behind the keyboard once the inset shrinks the sheet.
+const keepFocusedFieldVisible = () => {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest(".modal")) {
+    active.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+};
+
 const updateKeyboardInset = () => {
   const viewport = window.visualViewport;
 
   if (!viewport) {
     document.documentElement.style.setProperty(KEYBOARD_INSET_CSS_VAR, "0px");
     document.documentElement.style.setProperty(KEYBOARD_OFFSET_TOP_CSS_VAR, "0px");
+    lastVisibleHeight = Infinity;
     return;
   }
 
@@ -20,6 +32,11 @@ const updateKeyboardInset = () => {
   // offsetTop > 0), so the offset must not depend on the inset. Pinch zoom (scale > 1) moves it too and is no keyboard.
   const offsetTop = viewport.scale <= 1.01 ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
   document.documentElement.style.setProperty(KEYBOARD_OFFSET_TOP_CSS_VAR, `${offsetTop}px`);
+  // The sheets shrink with the visible height: afterwards the focused field may need to be scrolled back in.
+  if (viewport.height < lastVisibleHeight) {
+    keepFocusedFieldVisible();
+  }
+  lastVisibleHeight = viewport.height;
 };
 
 export const useKeyboardInset = () => {

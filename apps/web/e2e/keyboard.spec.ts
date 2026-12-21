@@ -408,18 +408,26 @@ registerKeyboardTests(
   },
 );
 
-registerKeyboardTests(
-  "edit item dialog",
-  (app) => seedItems(app, [{ name: "Äpfel", quantityOrUnit: "1 kg" }, ...pageBehindItems]),
-  async (app, kb, offsetTop) => {
-    const dialog = app.page.getByRole("dialog");
-    await app.longPress("Äpfel");
-    await expect(dialog.getByRole("heading", { name: "Edit item" })).toBeVisible();
-    await checkForm(app, kb, offsetTop, { name: "edit item", first: dialog.getByLabel("Name"), submit: "Save", minControls: 4 });
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toHaveCount(0);
-  },
-);
+// The edit dialog focuses the quantity of an item without one (the name otherwise): that field sits below the
+// pinned name (portrait) or below the title and name (landscape, where the whole sheet scrolls) and must still be
+// visible once the keyboard is open.
+for (const [title, quantityOrUnit, focused] of [
+  ["edit item dialog", "1 kg", "Name"],
+  ["edit item without quantity dialog", undefined, "Quantity"],
+] as const) {
+  registerKeyboardTests(
+    title,
+    (app) => seedItems(app, [{ name: "Äpfel", quantityOrUnit }, ...pageBehindItems]),
+    async (app, kb, offsetTop) => {
+      const dialog = app.page.getByRole("dialog");
+      await app.longPress("Äpfel");
+      await expect(dialog.getByRole("heading", { name: "Edit item" })).toBeVisible();
+      await checkForm(app, kb, offsetTop, { name: "edit item", first: dialog.getByLabel(focused), submit: "Save", minControls: 4 });
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toHaveCount(0);
+    },
+  );
+}
 
 registerKeyboardTests(
   "create list dialog",

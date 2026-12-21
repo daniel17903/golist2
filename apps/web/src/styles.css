@@ -875,31 +875,6 @@ body {
   color: var(--danger);
 }
 
-/* Segment choice (list type): inside sheets only; the header's rename mode keeps its own look. */
-.modal .list-type-toggle {
-  display: flex;
-  gap: 3px;
-  padding: 4px;
-  border-radius: 15px;
-  background: var(--field);
-}
-
-.modal .list-type-toggle__option {
-  flex: 1;
-  padding: 10px 3px;
-  border-radius: 11px;
-  background: transparent;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.modal .list-type-toggle__option--active {
-  background: var(--active);
-  color: var(--aqua);
-  font-weight: 650;
-}
-
 /* Landscape phones: little height. The form dialogs scroll as one piece (nothing pinned), the add dialog keeps
    its input fixed and shrinks the suggestion tiles; its title stays for screen readers only and the close
    circle moves next to the input. */
@@ -1702,7 +1677,7 @@ body {
 
 /* Segment choice (Brise): equal-width segments, active one in --active with
    aqua bold text; the container brings its own dark background so it reads on
-   both the dark header and the (still light) create-list dialog. */
+   both the dark header and the create-list sheet. */
 .list-type-toggle {
   display: flex;
   border-radius: 15px;
