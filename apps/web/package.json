@@ -13,7 +13,10 @@
     "test:e2e": "playwright test",
     "test:sim": "vitest run --project sim",
     "test:unit": "vitest run --project unit",
-    "test:sync-fuzz": "vitest run --config vitest.fuzz.config.ts"
+    "test:sync-fuzz": "vitest run --config vitest.fuzz.config.ts",
+    "test:visual": "playwright test -c playwright.visual.config.ts",
+    "test:visual:baseline": "VISUAL_MODE=baseline playwright test -c playwright.visual.config.ts --update-snapshots",
+    "test:visual:report": "tsx e2e/visual/report-cli.ts"
   },
   "dependencies": {
     "@golist/shared": "0.1.0",
@@ -24,7 +27,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/inter": "5.3.2",
     "@playwright/test": "1.61.0",
+    "@types/pngjs": "6.0.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -34,7 +39,9 @@
     "fake-indexeddb": "6.2.5",
     "fast-check": "4.10.2",
     "globals": "^17.8.0",
+    "pixelmatch": "8.0.0",
     "playwright": "1.61.0",
+    "pngjs": "7.0.0",
     "typescript": "^6.0.2",
     "typescript-eslint": "^8.65.0",
     "vite": "^8.2.0",
