@@ -207,6 +207,17 @@
   devices, slow network), `ui.spec.ts` (i18n, language suggestion, stats, legal, back gesture,
   join errors), `ios-invite.spec.ts` (iOS invite screen, join-dialog paste button), `todos.spec.ts`
   (todo lists: details, completion + undo, recurrence, stats, type switch, multi-device sync).
+- Design regression specs (stay valid through redesigns; they use roles, computed styles and bounding boxes only,
+  never pixels or colours): `layout-regression.spec.ts` (no horizontal overflow, item name 15px / 2 lines, quantity
+  13px / 1 line, icon 56px at <= 420px else 64px, no overlap, and "painted text never drops below the recorded
+  baseline" in `e2e/fixtures/text-visibility-baseline.json`; regenerate deliberately with
+  `UPDATE_TEXT_BASELINE=1 npx playwright test e2e/layout-regression.spec.ts --workers=1`) and `keyboard.spec.ts`
+  (mobile keyboard **simulated** through a fake `window.visualViewport`, `e2e/support/simulatedKeyboard.ts`: focus
+  inside the tap, input visible, one scroll area, last suggestion reachable, todo form fields reachable). Both use a
+  bundled Inter subset (`e2e/fixtures/Inter-subset.woff2`) so text metrics do not depend on the machine's fonts, and
+  seed items straight into IndexedDB (`support/layout.ts`). Known pre-existing problems are `test.fail()` tests that
+  reference a GitHub issue; when a fix makes one pass unexpectedly, delete its marker. Measured values:
+  `docs/design/brise/baseline-text-keyboard.md`.
 - Fixtures (`e2e/fixtures.ts`): `app` = primary device (already on `/`), `newDevice()` = extra
   isolated device (own browser context), `backend` = REST client to assert server state.
   `GoListApp` (`e2e/support/goListApp.ts`) is the page object; `disconnectBackend()` /
