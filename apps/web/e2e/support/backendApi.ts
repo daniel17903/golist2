@@ -1,6 +1,8 @@
 import { request, type APIRequestContext } from "@playwright/test";
 
-export const backendUrl = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT ?? 3100}`;
+import { e2ePorts } from "./ports";
+
+export const backendUrl = `http://127.0.0.1:${e2ePorts.backend}`;
 
 export type RemoteItem = {
   id: string;
