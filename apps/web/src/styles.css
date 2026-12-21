@@ -294,7 +294,8 @@ body {
   font-weight: 700;
   letter-spacing: -0.25px;
   line-height: 1.2;
-  color: #fff;
+  /* Colour is inherited from the page, so it stays readable on both the current
+     light background and the dark Brise shell. */
 }
 
 .item-card {
