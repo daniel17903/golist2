@@ -113,7 +113,7 @@
   (never in `usePopupStack`, no backdrop, no swipe zone, no close button, the bar has no menu button, the page gets
   `padding-left: --lists-column-width`); an overlay drawer that is open while the window grows past 1024px is closed
   (`App.tsx`). The column is always visible, so it follows `items` and refreshes its "Updated ..." labels every minute and
-  orders by live recency. Tablet margins (24px list, 30px header, 34px bar, 740px todo rows) apply from 700x600px up
+  orders by a recency snapshot (taken when it appears and when the set of lists changes, so picking a list does not reshuffle it). Tablet margins (24px list, 30px header, 34px bar, 740px todo rows) apply from 700x600px up
   (a phone in landscape stays at the phone margins). The E2E `openDrawer()` helper is a no-op next to the column.
 - **Drawer swipe**: like pull-to-refresh, drag frames write the drawer transform and backdrop opacity straight to the DOM. The drawer only subscribes to `items` (for its "last updated" labels) while it is shown.
 - **Back-gesture trap**: a history sentinel keeps the Android/Firefox back gesture inside the PWA and closes the topmost popup instead. Do not touch `apps/web/src/hooks/useBackGestureTrap.ts` without reading its comments — the behavior encodes hard-won Firefox/Fenix quirks.

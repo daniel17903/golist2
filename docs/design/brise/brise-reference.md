@@ -316,7 +316,7 @@ Umsetzung des Drawers und der breiten Layouts (Abweichungen/Festlegungen der App
     umbrechen auf bis zu zwei Zeilen statt in einer Zeile abzuschneiden (Text-Regel: weniger Platz neben Typ-Icon und Papierkorb als vor dem Redesign).
 12. **Breakpoints:** dauerhafte Listenspalte ab Viewport-Breite 1024 px (`useListsColumn`); iPad-Ränder (Liste 24, Kopf 30, Leiste 34, To-do-Zeilen max. 740) ab 700 px Breite
     **und** 600 px Höhe sowie in der Desktop-Ansicht — ein Smartphone im Querformat (844×390) ist so breit wie ein iPad, behält aber die Smartphone-Ränder (Liste 10 px).
-13. **Dauerhafte Spalte:** kein Popup (nicht im Popup-Stack, keine Back-Geste, kein Backdrop), Reihenfolge nach Live-Recency, „Aktualisiert …“ wird minütlich neu berechnet.
+13. **Dauerhafte Spalte:** kein Popup (nicht im Popup-Stack, keine Back-Geste, kein Backdrop), Reihenfolge nach einer Recency-Momentaufnahme (beim Erscheinen und wenn sich die Menge der Listen ändert; Auswählen sortiert nicht um), „Aktualisiert …“ wird minütlich neu berechnet.
     Ein beim Verbreitern offener Overlay-Drawer wird geschlossen, nicht übernommen.
 14. **Überschriften** (Kategorie und To-do-Gruppe) haben Zeilenhöhe 1,35 wie in der Referenz (erbt dort die Seitenzeilenhöhe).
 

@@ -107,9 +107,16 @@ const ListsDrawer = memo(function ListsDrawer({
       setShownLastUsedAt(liveLastUsedAt);
     }
   }
-  // The permanent column has no "opens" moment to take the order at, so it
-  // follows the live recency (the active list moves to the top when picked).
-  const orderLastUsedAt = permanent ? liveLastUsedAt : shownLastUsedAt;
+  // The permanent column never opens, so it takes its snapshot of the recency
+  // when it appears and again whenever the set of lists changes (created,
+  // joined, deleted). Picking a list only records the new recency: it must not
+  // move the row under the pointer.
+  const listIdsKey = useMemo(() => lists.map((list) => list.id).sort().join("|"), [lists]);
+  const [columnSnapshot, setColumnSnapshot] = useState({ listIdsKey, permanent, lastUsedAt: liveLastUsedAt });
+  if (columnSnapshot.listIdsKey !== listIdsKey || columnSnapshot.permanent !== permanent) {
+    setColumnSnapshot({ listIdsKey, permanent, lastUsedAt: liveLastUsedAt });
+  }
+  const orderLastUsedAt = permanent ? columnSnapshot.lastUsedAt : shownLastUsedAt;
   const sortedLists = useMemo(() => sortListsByLastUsed(lists, orderLastUsedAt), [lists, orderLastUsedAt]);
 
   // The delete confirmation of the always-visible column would otherwise stay

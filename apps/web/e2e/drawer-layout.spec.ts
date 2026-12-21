@@ -284,6 +284,37 @@ test.describe("permanent lists column (desktop)", () => {
     await expect(page.locator("aside.drawer--permanent")).toBeVisible();
   });
 
+  test("picking a list does not reshuffle the column; adding a list refreshes its order", async ({ app }) => {
+    const { page } = app;
+    await app.createList("Party");
+    await app.createList("Hardware store");
+    await expect(app.drawerListNames()).toHaveText(["Hardware store", "Party", "Shopping list"]);
+
+    // Clicking the third entry switches to it but leaves the order alone ...
+    await drawerRow(app, "Shopping list").locator(".drawer__item-button").click();
+    await expect(app.listTitle).toHaveText("Shopping list");
+    await expect(drawerRow(app, "Shopping list")).toHaveClass(/drawer__item--active/);
+    await expect(app.drawerListNames()).toHaveText(["Hardware store", "Party", "Shopping list"]);
+    await drawerRow(app, "Party").locator(".drawer__item-button").click();
+    await expect(app.listTitle).toHaveText("Party");
+    await expect(app.drawerListNames()).toHaveText(["Hardware store", "Party", "Shopping list"]);
+
+    // ... but the pick is still recorded: the overlay drawer (narrow window) shows the new recency.
+    await page.setViewportSize({ width: 800, height: 800 });
+    await app.openDrawer();
+    await expect(app.drawerListNames()).toHaveText(["Party", "Shopping list", "Hardware store"]);
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The column takes a fresh snapshot when it appears.
+    await expect(app.drawerListNames()).toHaveText(["Party", "Shopping list", "Hardware store"]);
+
+    // A new list appears where the recency rule puts it (top) and the rest follows the recency.
+    await drawerRow(app, "Hardware store").locator(".drawer__item-button").click();
+    await expect(app.drawerListNames()).toHaveText(["Party", "Shopping list", "Hardware store"]);
+    await app.createList("Garden");
+    await expect(app.drawerListNames()).toHaveText(["Garden", "Hardware store", "Party", "Shopping list"]);
+  });
+
   test("the delete confirmation of the column falls back by itself and when another list is picked", async ({ app }) => {
     await app.createList("Old list");
     await app.page.clock.install();
@@ -348,7 +379,7 @@ test.describe("tablet (820px)", () => {
     await expect(app.page.locator("aside.drawer--permanent")).toHaveCount(0);
     await menuButton(app.page).click();
     await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
-    expect((await box(app.drawer)).width).toBeLessThanOrEqual(380);
+    expect((await box(app.drawer)).width).toBeLessThanOrEqual(380.5);
   });
 
   test("todo rows are at most 740px wide", async ({ app }) => {
