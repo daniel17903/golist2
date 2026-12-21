@@ -37,12 +37,12 @@
 - **Backend sharing/sync**: `apps/web/src/sharing/` — `apiClient.ts` (REST client), `socketSync.ts` (WebSocket realtime sync manager), `storeSyncBridge.ts` (wires incoming sync data into the store). Protocol details in `docs/websocket-sync-protocol.md` and `docs/frontend-sharing-sync.md`.
 - **i18n**: `apps/web/src/i18n/` — locale resolution (`resolveLocale.ts`), translations (`resources.ts`), `useI18n()`/module-level `t()`. Language auto-suggestion logic lives in `apps/web/src/domain/languageSuggestion.ts`.
 - **Domain logic**: `apps/web/src/domain/` (categories, sorting, input parsing, list stats) plus shared types in `packages/shared/src/domain/types.ts`.
-- **UI composition**: `apps/web/src/components/` (shared UI building blocks, including the `Modal.tsx` scaffold all dialogs build on) + `apps/web/src/hooks/` (one hook per feature: popup stack, toasts, dialogs, pull-to-refresh, back-gesture trap, item exit animation, share flow, app bootstrap).
+- **UI composition**: `apps/web/src/components/` (shared UI building blocks, including the `Modal.tsx` scaffold all dialogs build on: a bottom sheet with fixed title row + optional `pinned` input block and exactly ONE scroll area (`.modal__scroll`); `useKeyboardInset` writes `--keyboard-inset` and `--keyboard-offset-top`, which keep the sheet directly above the mobile keyboard and below `visualViewport.offsetTop` — never add a second `visualViewport` subscription) + `apps/web/src/hooks/` (one hook per feature: popup stack, toasts, dialogs, pull-to-refresh, back-gesture trap, item exit animation, share flow, app bootstrap).
 - **Styling**: `apps/web/src/styles.css`. The visual design is **Brise** (dark blue, coral FAB, white tile text); its
   colours are CSS variables on `:root` (`--paper`, `--tile`, `--bar`, `--pop`, `--fab-ink`, `--sheet`, `--field`, `--active`,
   `--overlay`, `--note`, `--track`, `--label`, `--legal`, `--aqua`, `--yellow`, `--green`, `--danger`, `--late`, `--close`);
   use the tokens instead of hex values. Main view (header with rainbow arcs, tile grid, bottom bar with FAB cut-out,
-  notes, "All done!" state) is Brise; dialogs, drawer and legal texts migrate in follow-up PRs. Item text rule: name 15px
+  notes, "All done!" state) is Brise; the add/edit/todo/stats/create/join/invite/language dialogs are Brise sheets (`Modal.tsx`), drawer, settings, AI assistants and legal texts migrate in follow-up PRs. Item text rule: name 15px
   (max. 2 lines), quantity 13px (1 line), icon 56px up to a 420px viewport and 64px above, tiles grow with their text.
 - **localStorage keys**: `golist.deviceId`, `golist.selectedListId`, `golist.listLastUsedAt` (when this device last
   opened each list; orders the lists drawer, never synced), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
@@ -219,13 +219,14 @@
   devices, slow network), `ui.spec.ts` (i18n, language suggestion, stats, legal, back gesture,
   join errors), `ios-invite.spec.ts` (iOS invite screen, join-dialog paste button), `todos.spec.ts`
   (todo lists: details, completion + undo, recurrence, stats, type switch, multi-device sync).
+  `dialog-viewport.spec.ts` (every dialog's sheet lies inside the viewport at all viewports, #405).
 - Design regression specs (stay valid through redesigns; they use roles, computed styles and bounding boxes only,
   never pixels or colours): `layout-regression.spec.ts` (no horizontal overflow, item name 15px / 2 lines, quantity
   13px / 1 line, icon 56px at <= 420px else 64px, no overlap, and "painted text never drops below the recorded
   baseline" in `e2e/fixtures/text-visibility-baseline.json`; regenerate deliberately with
   `UPDATE_TEXT_BASELINE=1 npx playwright test e2e/layout-regression.spec.ts --workers=1`) and `keyboard.spec.ts`
-  (mobile keyboard **simulated** through a fake `window.visualViewport`, `e2e/support/simulatedKeyboard.ts`: focus
-  inside the tap, input visible, one scroll area, last suggestion reachable, todo form fields reachable). Both use a
+  (mobile keyboard **simulated** through a fake `window.visualViewport`, `e2e/support/simulatedKeyboard.ts`, nine viewports incl. two landscape sizes, offsetTop 0 and > 0: add item, todo add/edit, edit item, create list, join list — focus
+  inside the tap, first field focused and visible, sheet docked on the keyboard, one scroll area, last suggestion / every control reachable). Both use a
   bundled Inter subset (`e2e/fixtures/Inter-subset.woff2`) so text metrics do not depend on the machine's fonts, and
   seed items straight into IndexedDB (`support/layout.ts`). Known pre-existing problems are `test.fail()` tests that
   reference a GitHub issue; when a fix makes one pass unexpectedly, delete its marker. Measured values:

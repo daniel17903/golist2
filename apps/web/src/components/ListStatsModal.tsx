@@ -85,11 +85,7 @@ const ListStatsModal = memo(function ListStatsModal({
       title={t("stats.title")}
       onClose={onClose}
       bodyClassName="list-stats-modal__body"
-      actions={
-        <button type="button" className="text-button" onClick={onClose}>
-          {t("common.close")}
-        </button>
-      }
+      closeLabel={t("common.close")}
     >
       <ul className="list-stats-modal__grid" aria-label={t("stats.summary")}>
         <li>

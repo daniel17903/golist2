@@ -26,13 +26,14 @@ const LanguageSuggestionModal = memo(function LanguageSuggestionModal({
     <Modal
       title={t("languageSuggestion.title")}
       onClose={onDismiss}
+      actionsClassName="modal__actions--stacked"
       actions={
         <>
+          <button type="button" className="primary-button" onClick={onAccept}>
+            {t("languageSuggestion.switch")}
+          </button>
           <button type="button" className="text-button" onClick={onDismiss}>
             {t("languageSuggestion.dismiss")}
-          </button>
-          <button type="button" className="text-button" onClick={onAccept}>
-            {t("languageSuggestion.switch")}
           </button>
         </>
       }
