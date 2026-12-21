@@ -36,11 +36,20 @@ const drawerRow = (app: GoListApp, name: string) =>
 
 const menuButton = (page: Page) => page.getByRole("button", { name: "Open list menu" });
 
+// Opens the drawer and waits for its slide-in transition to finish, so that positions measured
+// with boundingBox() (one protocol call each) are not taken at different moments of the animation.
+const openSettledDrawer = async (app: GoListApp) => {
+  await app.openDrawer();
+  await app.drawer.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  });
+};
+
 test.describe("lists drawer overlay (phone)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("is a Brise sheet: 85% wide, rounded on the right, title with close circle", async ({ app }) => {
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
     const drawer = await box(app.drawer);
     expect(drawer.width).toBeCloseTo(390 * 0.85, 0);
@@ -67,7 +76,7 @@ test.describe("lists drawer overlay (phone)", () => {
 
   test("list entries are tile boxes with a type icon; the active one is --active with a coral edge", async ({ app }) => {
     await app.createList("Chores", { listType: "todo" });
-    await app.openDrawer();
+    await openSettledDrawer(app);
 
     const active = drawerRow(app, "Chores");
     const other = drawerRow(app, "Shopping list");
@@ -86,14 +95,15 @@ test.describe("lists drawer overlay (phone)", () => {
     expect(await style(other.locator(".drawer__item-label"), ["font-weight"])).toMatchObject({ "font-weight": "400" });
     expect(await style(other.locator(".drawer__item-meta"), ["font-size"])).toMatchObject({ "font-size": "12px" });
     // Type icons are 20px line icons, each with its own drawing.
-    expect(await box(active.locator(".drawer__item-icon svg"))).toMatchObject({ width: 20, height: 20 });
+    // Computed style, not boundingBox: the open drawer is still sliding in and Chromium reports 20.0000019 mid-transition.
+    expect(await style(active.locator(".drawer__item-icon svg"), ["width", "height"])).toMatchObject({ width: "20px", height: "20px" });
     const iconPath = (row: Locator) => row.locator(".drawer__item-icon path").getAttribute("d");
     expect(await iconPath(active)).not.toBe(await iconPath(other));
   });
 
   test("the delete confirmation turns the trash --danger and shows the hint in --danger", async ({ app }) => {
     await app.createList("Old list");
-    await app.openDrawer();
+    await openSettledDrawer(app);
     const trash = app.drawer.getByRole("button", { name: "Delete: Old list" });
     expect((await style(trash, ["color"])).color).toBe(rgb("#ffffff"));
     await trash.click();
@@ -107,7 +117,7 @@ test.describe("lists drawer overlay (phone)", () => {
 
   test("the armed trash stays legible on the active row and the hint is a status message", async ({ app }) => {
     await app.createList("Old list");
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await app.drawer.getByRole("button", { name: "Delete: Old list" }).click();
     const confirm = app.drawer.getByRole("button", { name: "Confirm delete: Old list" });
     // Old list is the active row (--active): the trash gets a --sheet chip (--danger on --active alone is 2.87:1).
@@ -115,7 +125,7 @@ test.describe("lists drawer overlay (phone)", () => {
     await expect(app.drawer.getByRole("status")).toHaveText('Tap again to delete "Old list".');
     // Other rows keep the plain look: pick "Shopping list" (active now), then arm "Old list".
     await drawerRow(app, "Shopping list").locator(".drawer__item-button").click();
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await app.drawer.getByRole("button", { name: "Delete: Old list" }).click();
     const plain = app.drawer.getByRole("button", { name: "Confirm delete: Old list" });
     expect((await style(plain, ["background-color"]))["background-color"]).toBe("rgba(0, 0, 0, 0)");
@@ -123,19 +133,19 @@ test.describe("lists drawer overlay (phone)", () => {
 
   test("a delete confirmation does not survive closing the drawer", async ({ app }) => {
     await app.createList("Old list");
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await app.drawer.getByRole("button", { name: "Delete: Shopping list" }).click();
     await expect(app.drawer.getByRole("button", { name: "Confirm delete: Shopping list" })).toBeVisible();
     await app.drawer.getByRole("button", { name: "Close" }).click();
     await expect(app.page.locator(".drawer.drawer--open")).toHaveCount(0);
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await expect(app.drawer.getByRole("button", { name: "Delete: Shopping list" })).toBeVisible();
     await expect(app.drawer.getByRole("button", { name: /^Confirm delete/ })).toHaveCount(0);
     await expect(app.drawer.getByRole("status")).toHaveCount(0);
   });
 
   test("create is primary (coral), join is secondary, settings has a chevron, legal links sit side by side", async ({ app }) => {
-    await app.openDrawer();
+    await openSettledDrawer(app);
     const create = app.drawer.getByRole("button", { name: "Create new list" });
     const join = app.drawer.getByRole("button", { name: "Join list" });
     expect(await style(create, ["background-color", "color", "border-top-left-radius", "font-weight"])).toMatchObject({
@@ -177,7 +187,7 @@ test.describe("lists drawer overlay (phone)", () => {
   test("a very long list name wraps inside its box without overflowing the drawer", async ({ app }) => {
     const longName = "Wochenendeinkauf für die große Familienfeier im Garten mit allen Nachbarn";
     await app.createList(longName);
-    await app.openDrawer();
+    await openSettledDrawer(app);
     const row = app.drawer.locator(".drawer__item--active");
     const label = row.locator(".drawer__item-label");
     await expect(label).toHaveText(longName);
@@ -297,7 +307,7 @@ test.describe("permanent lists column (desktop)", () => {
     expect((await box(page.locator(".bottom-bar"))).x).toBe(0);
 
     // An open overlay drawer is closed (not carried over) when the window grows past 1024px ...
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("aside.drawer--permanent")).toBeVisible();
     await expect(page.locator(".drawer-overlay, .drawer-backdrop")).toHaveCount(0);
@@ -331,7 +341,7 @@ test.describe("permanent lists column (desktop)", () => {
     // ... but the pick is still recorded: the overlay drawer (narrow window) shows the new recency.
     await page.setViewportSize({ width: 800, height: 800 });
     await expect(page.locator("aside.drawer--permanent")).toHaveCount(0);
-    await app.openDrawer();
+    await openSettledDrawer(app);
     await expect(app.drawerListNames()).toHaveText(["Party", "Shopping list", "Hardware store"]);
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -369,6 +379,20 @@ test.describe("permanent lists column (desktop)", () => {
     await expect(toast).toBeVisible();
     const toastBox = await box(toast);
     expect(toastBox.x + toastBox.width / 2).toBeCloseTo(282 + (1280 - 282) / 2, 0);
+  });
+
+  test("an armed delete confirmation does not carry over from the column to the overlay drawer", async ({ app }) => {
+    const { page } = app;
+    await app.createList("Old list");
+    await app.drawer.getByRole("button", { name: "Delete: Shopping list" }).click();
+    await expect(app.drawer.getByRole("button", { name: "Confirm delete: Shopping list" })).toBeVisible();
+
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.locator("aside.drawer--permanent")).toHaveCount(0);
+    await openSettledDrawer(app);
+    await expect(app.drawer.getByRole("button", { name: "Delete: Shopping list" })).toBeVisible();
+    await expect(app.drawer.getByRole("button", { name: /^Confirm delete/ })).toHaveCount(0);
+    await expect(app.drawer.getByRole("status")).toHaveCount(0);
   });
 
   test("lists fill the content area with auto-fill columns and keep the 24px margin", async ({ app }) => {
@@ -443,7 +467,7 @@ test.describe("phone in landscape (844x390)", () => {
     for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
       await app.createList(name);
     }
-    await app.openDrawer();
+    await openSettledDrawer(app);
     const section = app.drawer.locator(".drawer__section");
     const [drawerBox, privacyBox] = await Promise.all([box(app.drawer), box(app.drawer.getByRole("button", { name: "Privacy policy" }))]);
     expect(drawerBox.height).toBeLessThanOrEqual(390);
@@ -463,7 +487,7 @@ test.describe("phone in landscape (844x390)", () => {
     for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
       await app.createList(name);
     }
-    await app.openDrawer();
+    await openSettledDrawer(app);
     const section = app.drawer.locator(".drawer__section");
     await section.evaluate((element) => {
       element.scrollTop = 0;
@@ -487,7 +511,7 @@ test.describe("phone in landscape (844x390)", () => {
       for (const name of ["Errands", "Chores", "Holiday", "Garden"]) {
         await app.createList(name);
       }
-      await app.openDrawer();
+      await openSettledDrawer(app);
       const section = app.drawer.locator(".drawer__section");
       // Creating the lists scrolled the (still mounted) list area down: start from the top.
       await section.evaluate((element) => {

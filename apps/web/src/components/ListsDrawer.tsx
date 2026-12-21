@@ -123,6 +123,10 @@ const ListsDrawer = memo(function ListsDrawer({
   const listIdsKey = useMemo(() => lists.map((list) => list.id).sort().join("|"), [lists]);
   const [columnSnapshot, setColumnSnapshot] = useState({ listIdsKey, permanent, lastUsedAt: liveLastUsedAt });
   if (columnSnapshot.listIdsKey !== listIdsKey || columnSnapshot.permanent !== permanent) {
+    if (columnSnapshot.permanent !== permanent) {
+      // An armed delete confirmation does not carry over between column and overlay.
+      setConfirmDeleteListId(null);
+    }
     setColumnSnapshot({ listIdsKey, permanent, lastUsedAt: liveLastUsedAt });
   }
   const orderLastUsedAt = permanent ? columnSnapshot.lastUsedAt : shownLastUsedAt;
