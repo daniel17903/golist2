@@ -1115,7 +1115,7 @@ body {
   width: 100%;
   min-width: 0;
   height: auto;
-  min-height: 111px;
+  min-height: 94px;
   padding: 8px 6px;
   gap: 4px;
   flex: 0 0 auto;
@@ -1157,6 +1157,11 @@ body {
 .add-dialog .item-icon {
   flex: none;
   margin-bottom: 3px;
+}
+
+.add-dialog .item-name {
+  font-weight: 640;
+  letter-spacing: -0.2px;
 }
 
 .add-dialog .item-text {
@@ -1797,17 +1802,16 @@ body {
 .stats-row__label {
   font-size: 13px;
   color: var(--label, #d3e2ef);
-  min-width: 110px;
+  min-width: 88px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
+/* The Brise design shows the rows as plain text; the icons are decorative. */
 .stats-row__icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
+  display: none;
 }
 
 .stats-row__bar-wrap {
@@ -1843,6 +1847,7 @@ body {
   font-weight: 700;
   color: #ffffff;
   min-width: 50px;
+  margin-left: auto;
   text-align: right;
   flex-shrink: 0;
 }
