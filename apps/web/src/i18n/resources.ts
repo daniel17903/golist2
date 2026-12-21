@@ -228,7 +228,7 @@ export const resources: Record<Locale, Dictionary> = {
     "category.bread": "Brot & Backwaren",
     "category.milkCheese": "Kühlregal",
     "category.meatFish": "Fleisch & Fisch",
-    "category.cereals": "Getreide & Nudeln",
+    "category.cereals": "Getreide, Nudeln & Nüsse",
     "category.spicesCanned": "Gewürze & Konserven",
     "category.sweetsSnacks": "Süßes & Snacks",
     "category.beverages": "Getränke",

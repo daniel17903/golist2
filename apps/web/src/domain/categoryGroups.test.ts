@@ -82,6 +82,20 @@ describe("groupItemsByCategory", () => {
     expect(groups[1].items.map((item) => item.id)).toEqual(["2", "4", "1"]);
   });
 
+  it("keeps inherited property names in one other group after sorting", () => {
+    const groups = groupItemsByCategory(
+      sortItemsForList([
+        makeItem("1", "a", "constructor"),
+        makeItem("2", "b", "bread"),
+        makeItem("3", "c", "toString"),
+        makeItem("4", "d", "other"),
+      ]),
+    );
+
+    expect(groups.map((group) => group.categoryId)).toEqual(["bread", "other"]);
+    expect(groups[1].items).toHaveLength(3);
+  });
+
   it("uses a single other group when only unknown categories exist", () => {
     const groups = groupItemsByCategory(sortItemsForList([makeItem("1", "a", "x"), makeItem("2", "b", "y")]));
 

@@ -35,7 +35,8 @@ const ItemGrid = memo(function ItemGrid({
 
   // `items` arrive sorted by category (sortItemsForList); the headings are
   // grid items of the same grid as the cards, so the order is untouched and
-  // the layout animation sees one grid across all categories.
+  // the layout animation sees one grid across all categories. Headings carry
+  // no `data-item-id`, which is what makes useGridLayoutAnimation skip them.
   const groups = useMemo(() => groupItemsByCategory(items), [items]);
 
   // Hoisted so ItemCard (a React.memo component) receives a stable onClick
