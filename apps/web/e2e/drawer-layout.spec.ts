@@ -1,0 +1,362 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { GoListApp } from "./support/goListApp";
+import { seedItems } from "./support/layout";
+
+// Lists drawer in Brise (overlay on phones/tablets), the permanent lists column
+// from 1024px and the wide layouts (docs/design/brise/brise-reference.md §4, §5).
+// Values come from computed styles and bounding boxes of the real DOM.
+
+const rgb = (hex: string) => {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgb(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255})`;
+};
+
+const style = (locator: Locator, props: string[]) =>
+  locator.evaluate(
+    (element, names) => {
+      const computed = getComputedStyle(element);
+      return Object.fromEntries(names.map((name) => [name, computed.getPropertyValue(name)]));
+    },
+    props,
+  );
+
+const box = async (locator: Locator) => {
+  const rect = await locator.boundingBox();
+  if (!rect) {
+    throw new Error("element has no bounding box");
+  }
+  return rect;
+};
+
+const drawerRow = (app: GoListApp, name: string) =>
+  app.drawer.locator(".drawer__item", {
+    has: app.page.locator(".drawer__item-label", { hasText: new RegExp(`^${name}$`) }),
+  });
+
+const menuButton = (page: Page) => page.getByRole("button", { name: "Open list menu" });
+
+test.describe("lists drawer overlay (phone)", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("is a Brise sheet: 85% wide, rounded on the right, title with close circle", async ({ app }) => {
+    await app.openDrawer();
+    await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
+    const drawer = await box(app.drawer);
+    expect(drawer.width).toBeCloseTo(390 * 0.85, 0);
+    expect(await style(app.drawer, ["background-color", "border-top-left-radius", "border-top-right-radius"])).toMatchObject({
+      "background-color": rgb("#284e6c"),
+      "border-top-left-radius": "0px",
+      "border-top-right-radius": "23px",
+    });
+    expect(await style(app.drawer.getByRole("heading", { name: "My lists" }), ["font-size", "font-weight"])).toMatchObject({
+      "font-size": "21px",
+      "font-weight": "700",
+    });
+    const close = app.drawer.getByRole("button", { name: "Close" });
+    expect(await style(close, ["width", "height", "border-top-left-radius"])).toMatchObject({
+      width: "32px",
+      height: "32px",
+    });
+    // The backdrop darkens with --overlay and blurs the page.
+    expect(await style(app.page.locator(".drawer-backdrop"), ["backdrop-filter"])).toMatchObject({ "backdrop-filter": "blur(3px)" });
+
+    await close.click();
+    await expect(app.page.locator(".drawer.drawer--open")).toHaveCount(0);
+  });
+
+  test("list entries are tile boxes with a type icon; the active one is --active with a coral edge", async ({ app }) => {
+    await app.createList("Chores", { listType: "todo" });
+    await app.openDrawer();
+
+    const active = drawerRow(app, "Chores");
+    const other = drawerRow(app, "Shopping list");
+    expect(await style(active, ["background-color", "box-shadow", "border-top-left-radius", "padding-left"])).toMatchObject({
+      "background-color": rgb("#467191"),
+      "border-top-left-radius": "15px",
+      "padding-left": "13px",
+    });
+    expect((await style(active, ["box-shadow"]))["box-shadow"]).toContain(rgb("#ff8888"));
+    expect((await style(active, ["box-shadow"]))["box-shadow"]).toContain("inset");
+    expect(await style(other, ["background-color", "box-shadow"])).toMatchObject({
+      "background-color": rgb("#3c6382"),
+      "box-shadow": "none",
+    });
+    expect(await style(active.locator(".drawer__item-label"), ["font-weight"])).toMatchObject({ "font-weight": "700" });
+    expect(await style(other.locator(".drawer__item-label"), ["font-weight"])).toMatchObject({ "font-weight": "400" });
+    expect(await style(other.locator(".drawer__item-meta"), ["font-size"])).toMatchObject({ "font-size": "12px" });
+    // Type icons are 20px line icons, each with its own drawing.
+    expect(await box(active.locator(".drawer__item-icon svg"))).toMatchObject({ width: 20, height: 20 });
+    const iconPath = (row: Locator) => row.locator(".drawer__item-icon path").getAttribute("d");
+    expect(await iconPath(active)).not.toBe(await iconPath(other));
+  });
+
+  test("the delete confirmation turns the trash --danger and shows the hint in --danger", async ({ app }) => {
+    await app.createList("Old list");
+    await app.openDrawer();
+    const trash = app.drawer.getByRole("button", { name: "Delete: Old list" });
+    expect((await style(trash, ["color"])).color).toBe(rgb("#ffffff"));
+    await trash.click();
+
+    const confirm = app.drawer.getByRole("button", { name: "Confirm delete: Old list" });
+    expect((await style(confirm, ["color"])).color).toBe(rgb("#ffaaa6"));
+    const hint = app.drawer.getByText('Tap again to delete "Old list".');
+    await expect(hint).toBeVisible();
+    expect((await style(hint, ["color"])).color).toBe(rgb("#ffaaa6"));
+  });
+
+  test("create is primary (coral), join is secondary, settings has a chevron, legal links sit side by side", async ({ app }) => {
+    await app.openDrawer();
+    const create = app.drawer.getByRole("button", { name: "Create new list" });
+    const join = app.drawer.getByRole("button", { name: "Join list" });
+    expect(await style(create, ["background-color", "color", "border-top-left-radius", "font-weight"])).toMatchObject({
+      "background-color": rgb("#ff8888"),
+      color: rgb("#0e2234"),
+      "border-top-left-radius": "14px",
+      "font-weight": "700",
+    });
+    expect(await style(join, ["background-color", "color"])).toMatchObject({
+      "background-color": rgb("#3c6382"),
+      color: rgb("#ffffff"),
+    });
+
+    const settings = app.drawer.getByRole("button", { name: "Settings" });
+    await expect(settings.locator(".drawer__settings-chevron")).toHaveText("›");
+
+    const imprint = app.drawer.getByRole("button", { name: "Imprint" });
+    const privacy = app.drawer.getByRole("button", { name: "Privacy policy" });
+    const [imprintBox, privacyBox, drawerBox, settingsBox, joinBox] = await Promise.all([
+      box(imprint),
+      box(privacy),
+      box(app.drawer),
+      box(settings),
+      box(join),
+    ]);
+    // Same row, half of the sheet each, 11px --legal text, below settings (which is below the buttons).
+    expect(Math.abs(imprintBox.y - privacyBox.y)).toBeLessThan(1);
+    expect(privacyBox.x).toBeGreaterThan(imprintBox.x + imprintBox.width - 1);
+    expect(imprintBox.width).toBeCloseTo(privacyBox.width, 0);
+    expect(imprintBox.width * 2).toBeCloseTo(drawerBox.width - 36, 0);
+    expect(await style(imprint, ["font-size", "color"])).toMatchObject({ "font-size": "11px", color: rgb("#bdd0df") });
+    expect(settingsBox.y).toBeGreaterThan(joinBox.y + joinBox.height);
+    expect(imprintBox.y).toBeGreaterThan(settingsBox.y + settingsBox.height - 1);
+    // The flexible gap pushes settings and the legal links to the bottom edge.
+    expect(drawerBox.y + drawerBox.height - (imprintBox.y + imprintBox.height)).toBeLessThan(40);
+    expect(settingsBox.y - (joinBox.y + joinBox.height)).toBeGreaterThan(100);
+  });
+
+  test("a very long list name wraps inside its box without overflowing the drawer", async ({ app }) => {
+    const longName = "Wochenendeinkauf für die große Familienfeier im Garten mit allen Nachbarn";
+    await app.createList(longName);
+    await app.openDrawer();
+    const row = app.drawer.locator(".drawer__item--active");
+    const label = row.locator(".drawer__item-label");
+    await expect(label).toHaveText(longName);
+    const [rowBox, labelBox, drawerBox, trashBox] = await Promise.all([
+      box(row),
+      box(label),
+      box(app.drawer),
+      box(row.getByRole("button", { name: /^Delete:/ })),
+    ]);
+    // At most two lines (15px*1.35 each at 14px), clipped inside the box, trash still inside the drawer.
+    expect(labelBox.height).toBeLessThanOrEqual(2 * 14 * 1.35 + 1);
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(drawerBox.x + drawerBox.width);
+    expect(trashBox.x + trashBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 6);
+    expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+test.describe("permanent lists column (desktop)", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("is a 282px column without close button, menu button, backdrop or swipe zone", async ({ app }) => {
+    const column = app.page.locator("aside.drawer--permanent");
+    await expect(column).toBeVisible();
+    expect(await box(column)).toMatchObject({ x: 0, y: 0, width: 282, height: 800 });
+    expect(await style(column, ["background-color", "border-top-right-radius", "position"])).toMatchObject({
+      "background-color": rgb("#284e6c"),
+      "border-top-right-radius": "0px",
+      position: "fixed",
+    });
+    await expect(column.getByRole("heading", { name: "My lists" })).toBeVisible();
+    await expect(column.getByRole("button", { name: "Close" })).toHaveCount(0);
+    await expect(menuButton(app.page)).toHaveCount(0);
+    await expect(app.page.locator(".drawer-backdrop, .drawer-overlay, .drawer-edge-swipe-zone")).toHaveCount(0);
+
+    // The page fills the rest: bar and FAB are centred on the content area, not on the window.
+    const bar = await box(app.page.locator(".bottom-bar"));
+    expect(bar.x).toBe(282);
+    expect(bar.width).toBe(1280 - 282);
+    const fab = await box(app.page.getByRole("button", { name: "Add item" }));
+    expect(fab.x + fab.width / 2).toBeCloseTo(282 + (1280 - 282) / 2, 0);
+    const title = await box(app.listTitle);
+    expect(title.x).toBeGreaterThanOrEqual(282 + 30);
+  });
+
+  test("switches, creates, renames and deletes lists straight from the column", async ({ app }) => {
+    await app.createList("Hardware store");
+    await expect(app.page.locator(".drawer--permanent")).toBeVisible();
+    await expect(app.drawerListNames()).toHaveText(["Hardware store", "Shopping list"]);
+
+    // Picking a list in the column switches to it, and the column stays.
+    await app.selectList("Shopping list");
+    await expect(app.page.locator(".drawer--permanent")).toBeVisible();
+    await expect(drawerRow(app, "Shopping list")).toHaveClass(/drawer__item--active/);
+    await expect(drawerRow(app, "Hardware store")).not.toHaveClass(/drawer__item--active/);
+
+    // The inline rename shows up in the column.
+    await app.renameActiveList("Groceries");
+    await expect(drawerRow(app, "Groceries")).toBeVisible();
+
+    // Two taps delete, the confirmation hint is shown in the column.
+    await app.drawer.getByRole("button", { name: "Delete: Hardware store" }).click();
+    await expect(app.drawer.getByText('Tap again to delete "Hardware store".')).toBeVisible();
+    await app.drawer.getByRole("button", { name: "Confirm delete: Hardware store" }).click();
+    await expect(app.drawerListNames()).toHaveText(["Groceries"]);
+  });
+
+  test("settings, imprint, privacy and join open their dialogs from the column", async ({ app }) => {
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    await expect(app.page.getByRole("dialog")).toBeVisible();
+    await app.page.goBack();
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
+
+    await app.drawer.getByRole("button", { name: "Imprint" }).click();
+    await expect(app.page.getByRole("dialog")).toBeVisible();
+    await app.page.goBack();
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
+
+    await app.drawer.getByRole("button", { name: "Privacy policy" }).click();
+    await expect(app.page.getByRole("dialog")).toBeVisible();
+    await app.page.goBack();
+
+    await app.drawer.getByRole("button", { name: "Join list" }).click();
+    await expect(app.page.getByRole("dialog").getByRole("heading", { name: "Join shared list" })).toBeVisible();
+    await app.page.goBack();
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
+    // The column was never part of the popup stack: it is still there.
+    await expect(app.page.locator("aside.drawer--permanent")).toBeVisible();
+  });
+
+  test("the back gesture never closes the column (it is not a popup)", async ({ app }) => {
+    const appUrl = app.page.url();
+    // A dialog opened from the column is the topmost popup: back closes only that.
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    await expect(app.page.getByRole("dialog")).toBeVisible();
+    await app.page.goBack();
+    await expect(app.page.getByRole("dialog")).toHaveCount(0);
+    await expect(app.page.locator("aside.drawer--permanent")).toBeVisible();
+    expect(app.page.url()).toBe(appUrl);
+
+    // With no popup open, back stays in the app and the column stays too.
+    await app.page.goBack();
+    await expect(app.listTitle).toBeVisible();
+    await expect(app.page.locator("aside.drawer--permanent")).toBeVisible();
+    expect(app.page.url()).toBe(appUrl);
+  });
+
+  test("changing the window width 1280 -> 800 -> 1280 swaps column and overlay drawer cleanly", async ({ app }) => {
+    const { page } = app;
+    await expect(page.locator("aside.drawer--permanent")).toBeVisible();
+
+    // Narrow: no column, the menu button is back, the overlay drawer is closed.
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.locator("aside.drawer--permanent")).toHaveCount(0);
+    await expect(menuButton(page)).toBeVisible();
+    await expect(page.locator(".drawer.drawer--open")).toHaveCount(0);
+    expect((await box(page.locator(".bottom-bar"))).x).toBe(0);
+
+    // An open overlay drawer is closed (not carried over) when the window grows past 1024px ...
+    await app.openDrawer();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("aside.drawer--permanent")).toBeVisible();
+    await expect(page.locator(".drawer-overlay, .drawer-backdrop")).toHaveCount(0);
+    await expect(menuButton(page)).toHaveCount(0);
+
+    // ... and it does not come back when the window shrinks again (the popup stack was emptied).
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(menuButton(page)).toBeVisible();
+    await expect(page.locator(".drawer.drawer--open")).toHaveCount(0);
+    await expect(page.locator(".drawer-overlay--open")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("aside.drawer--permanent")).toBeVisible();
+  });
+
+  test("lists fill the content area with auto-fill columns and keep the 24px margin", async ({ app }) => {
+    await seedItems(app, Array.from({ length: 18 }, (_, index) => ({ name: `Item ${index + 1}` })));
+    await app.reload();
+    const grid = app.page.locator("main.list-grid");
+    await expect(app.itemCards).toHaveCount(18);
+    expect(await style(grid, ["padding-left", "padding-right"])).toMatchObject({ "padding-left": "24px", "padding-right": "24px" });
+    const columns = (await style(grid, ["grid-template-columns"]))["grid-template-columns"].split(" ").length;
+    // (1280 - 282 - 48 + 10) / 130 = 7.4
+    expect(columns).toBe(7);
+    // The first tile starts right of the column plus the margin.
+    const first = await box(app.itemCards.first());
+    expect(first.x).toBeGreaterThanOrEqual(282 + 24);
+    expect(first.x).toBeLessThan(282 + 24 + 6);
+  });
+});
+
+test.describe("tablet (820px)", () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  test("has a wider grid (6 columns), 24px list margin, 30px header and 34px bar margins, and no column", async ({ app }) => {
+    await seedItems(app, Array.from({ length: 14 }, (_, index) => ({ name: `Item ${index + 1}` })));
+    await app.reload();
+    await expect(app.itemCards).toHaveCount(14);
+
+    const grid = app.page.locator("main.list-grid");
+    const gridStyle = await style(grid, ["grid-template-columns", "padding-left", "padding-right", "column-gap"]);
+    expect(gridStyle["grid-template-columns"].split(" ")).toHaveLength(6);
+    expect(gridStyle).toMatchObject({ "padding-left": "24px", "padding-right": "24px", "column-gap": "10px" });
+    expect((await style(app.page.locator(".app__header"), ["padding-left"]))["padding-left"]).toBe("30px");
+    expect(await style(app.page.locator(".bottom-bar"), ["padding-left", "padding-right"])).toMatchObject({
+      "padding-left": "34px",
+      "padding-right": "34px",
+    });
+
+    // The drawer stays an overlay: no column, the menu button works, the sheet is capped.
+    await expect(app.page.locator("aside.drawer--permanent")).toHaveCount(0);
+    await menuButton(app.page).click();
+    await expect(app.page.locator(".drawer.drawer--open")).toBeVisible();
+    expect((await box(app.drawer)).width).toBeLessThanOrEqual(380);
+  });
+
+  test("todo rows are at most 740px wide", async ({ app }) => {
+    await app.createList("Chores", { listType: "todo" });
+    await app.addTodo({ title: "Take out trash", points: 2 });
+    const row = app.todoRows.first();
+    await expect(row).toBeVisible();
+    const rowBox = await box(row);
+    expect(rowBox.width).toBeLessThanOrEqual(740);
+    expect(rowBox.width).toBeGreaterThan(700);
+    expect(rowBox.x).toBeGreaterThanOrEqual(24);
+  });
+});
+
+test.describe("phone in landscape (844x390)", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test("keeps the phone margins, fills the width with columns and scrolls the drawer inside", async ({ app }) => {
+    await seedItems(app, Array.from({ length: 14 }, (_, index) => ({ name: `Item ${index + 1}` })));
+    await app.reload();
+    await expect(app.itemCards).toHaveCount(14);
+    const grid = app.page.locator("main.list-grid");
+    expect(await style(grid, ["padding-left"])).toMatchObject({ "padding-left": "10px" });
+    expect((await style(grid, ["grid-template-columns"]))["grid-template-columns"].split(" ").length).toBeGreaterThanOrEqual(6);
+    expect((await style(app.page.locator(".app__header"), ["padding-left"]))["padding-left"]).toBe("16px");
+    await expect(app.page.locator("aside.drawer--permanent")).toHaveCount(0);
+
+    // The drawer fits the short viewport: settings and legal links stay on screen.
+    for (const name of ["Errands", "Chores", "Holiday"]) {
+      await app.createList(name);
+    }
+    await app.openDrawer();
+    const [drawerBox, privacyBox] = await Promise.all([box(app.drawer), box(app.drawer.getByRole("button", { name: "Privacy policy" }))]);
+    expect(drawerBox.height).toBeLessThanOrEqual(390);
+    expect(privacyBox.y + privacyBox.height).toBeLessThanOrEqual(390);
+    expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
