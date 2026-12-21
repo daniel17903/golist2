@@ -214,6 +214,10 @@ const expectTileRules = async (
         .soft(name.boxLines, `${where}: name box height in lines`)
         .toBeGreaterThanOrEqual(Math.min(name.totalLines, 2) - 0.1);
     }
+    // A quantity squeezed to a fraction of its line is the same symptom (#401) as a squeezed name.
+    if (quantity && squeeze !== "skip") {
+      expect.soft(quantity.boxLines, `${where}: quantity box height in lines`).toBeGreaterThanOrEqual(0.9);
+    }
     if (squeeze === "only") {
       continue;
     }
@@ -287,7 +291,7 @@ test.describe("shopping list layout", () => {
     const where = `[${viewport.key}]`;
     expect.soft(overflow.htmlScrollWidth, `${where} document scroll width`).toBeLessThanOrEqual(overflow.htmlClientWidth);
     expect.soft(overflow.bodyScrollWidth, `${where} body scroll width`).toBeLessThanOrEqual(overflow.innerWidth);
-    const tiles = await measureTiles(app.page, "main.list-grid .item-card");
+    const tiles = await measureTiles(app.page, "main .item-card");
     const rightmost = Math.max(...tiles.map((tile) => tile.rect.right));
     const leftmost = Math.min(...tiles.map((tile) => tile.rect.left));
     expect.soft(rightmost, `${where} rightmost tile edge`).toBeLessThanOrEqual(overflow.innerWidth + 0.5);
@@ -299,11 +303,11 @@ test.describe("shopping list layout", () => {
     if (phase === "known") {
       squeeze = "only";
     }
-    await expectTileRules(app.page, viewport, "main.list-grid .item-card", "tile", { squeeze });
+    await expectTileRules(app.page, viewport, "main .item-card", "tile", { squeeze });
   });
 
   viewportTests("tiles show at least the text shown today", {}, prepareShopping, async (app, viewport) => {
-    const tiles = await measureTiles(app.page, "main.list-grid .item-card");
+    const tiles = await measureTiles(app.page, "main .item-card");
     expect(tiles).toHaveLength(shoppingCases.length);
     const measured: Record<string, BaselineEntry> = {};
     for (const tile of tiles) {
@@ -350,7 +354,9 @@ test.describe("add dialog suggestion tiles", () => {
   const dialogTiles = "[role=dialog] .item-card:has(.item-name)";
 
   viewportTests("suggestion tile typography and geometry", knownSuggestions, prepareSuggestions, async (app, viewport) => {
-    // Suggestion icons are clamp(42px, 16vw, 60px) today (not the 56/64px of the list tiles); never smaller than that.
+    // Suggestion icons are clamp(42px, 16vw, 60px) today (not the 56/64px of the list tiles). Coordinator
+    // decision 4 for the redesign: suggestion icons must not get smaller than today, so this lower bound
+    // is deliberate (the Brise spec, #407 section 9 point 9, is corrected accordingly).
     const minIcon = Math.min(60, Math.max(42, viewport.width * 0.16));
     const tiles = await expectTileRules(app.page, viewport, dialogTiles, "suggestion", { minIcon });
     expect(tiles).toHaveLength(suggestionNames.length);
@@ -448,7 +454,7 @@ test.describe("todo list layout", () => {
       const parts = Object.entries(row.parts).flatMap(([key, part]) => (part ? [[key, part] as const] : []));
       for (const [key, part] of parts) {
         expect.soft(isInside(part.rect, row.rect), `${rowWhere}: ${key} lies inside its row`).toBe(true);
-        if (key === "due" || key === "assigned") {
+        if ((key === "due" || key === "assigned" || key === "recurrence") && part.totalChars > 0) {
           expect.soft(part.visibleChars, `${rowWhere}: ${key} fully visible`).toBe(part.totalChars);
         }
       }

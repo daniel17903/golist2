@@ -99,19 +99,24 @@ Verified as fine:
 - Exactly one scroll area (`.modal__grid`) in the add dialog; the page behind it never scrolls.
 - Closing the keyboard restores the dialog to its no-keyboard size and position.
 - Todo add/edit dialogs (edit with recurrence expanded): the title input is focused and visible (offsetTop 0), every
-  field and the Add/Save button can be scrolled into the visible area, at most one scroll area (`.modal`).
+  field and the Add/Save button can be scrolled into the visible area, at most one scroll area (`.modal`), the bottom
+  edge stays inside the visible area and closing the keyboard restores the dialog. The top edge starts at y = -4 (#412).
+- The page behind a dialog does not scroll: the app's scroll container is `body`; a wheel gesture over the free
+  backdrop does not move it (checked for every scroll container outside the dialog).
 
 ## Problems found (all pre-existing)
 
-Each is covered by a test marked `test.fail()`; remove the marker when the redesign fixes it.
+Each is covered by `test.fail()` tests (one per viewport and issue, never bundled); remove the marker when the
+redesign fixes the issue.
 
 | Issue | Problem | Marked tests |
 | --- | --- | --- |
 | #400 | 3-column item grid is 352px wide, cut off at 320px | `no horizontal overflow @ 320x568` |
-| #401 | 110px tiles (320/360px) squeeze the two-line name when a quantity is present | `tile typography and geometry @ 320x568`, `@ 360x780` |
-| #402 | Dialog panel reaches 12px below the visible area (60px top padding vs `100svh - 48px` max-height) | `add item dialog ... [known issue #402]` (all viewports except 430x932 without offset) |
-| #403 | Dialogs ignore `visualViewport.offsetTop`: input/title can sit above the visible area | add item @ 320/375/390/430 with offsetTop > 0, todo dialogs @ 390/430 with offsetTop > 0 |
-| #404 | 156px suggestion tiles are taller than the dialog's scroll area in landscape with keyboard | add item @ 844x390 |
+| #401 | 110px tiles (320/360px) squeeze the two-line name and the quantity line when both are present | `tile typography and geometry @ 320x568`, `@ 360x780` |
+| #402 | Add dialog panel reaches 12px below the visible area (60px top padding vs `100svh - 48px` max-height) | `add item dialog @ ... [known issue #402]` (all keyboard cases except 430x932 without offset and 390x844 / 430x932 with offsetTop > 0) |
+| #403 | Dialogs ignore `visualViewport.offsetTop`: panel top, add-item input and (at 390/430) the todo title can sit above the visible area | `add item dialog` @ 320/375/390/430 with offsetTop > 0, `todo dialogs` with offsetTop > 0 |
+| #404 | 156px suggestion tiles are taller than the dialog's scroll area in landscape with keyboard | `add item dialog @ 844x390 [known issue #404]` |
+| #412 | A todo dialog at max-height is centred with overflow: its top 4px lie above the screen (y = -4) with the keyboard open, at every viewport | `todo dialogs @ ... [known issue #412]` |
 
 ## Running and updating
 

@@ -37,11 +37,12 @@ export type VisibleArea = { top: number; bottom: number; height: number };
 
 export const installSimulatedVisualViewport = async (page: Page) => {
   await page.addInitScript(() => {
-    const state = { height: window.innerHeight, offsetTop: 0, scale: 1 };
+    // The visible height follows innerHeight, so a viewport resize without reload stays consistent.
+    const state = { keyboardHeight: 0, offsetTop: 0, scale: 1 };
     const viewport = new EventTarget();
     Object.defineProperties(viewport, {
       width: { get: () => window.innerWidth },
-      height: { get: () => state.height },
+      height: { get: () => Math.max(0, window.innerHeight - state.keyboardHeight) },
       offsetTop: { get: () => state.offsetTop },
       offsetLeft: { get: () => 0 },
       pageTop: { get: () => state.offsetTop + window.scrollY },
@@ -51,7 +52,7 @@ export const installSimulatedVisualViewport = async (page: Page) => {
     Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
     window.__simulatedKeyboard = {
       set(keyboardHeight, offsetTop) {
-        state.height = window.innerHeight - keyboardHeight;
+        state.keyboardHeight = keyboardHeight;
         state.offsetTop = offsetTop;
         viewport.dispatchEvent(new Event("resize"));
         viewport.dispatchEvent(new Event("scroll"));

@@ -185,6 +185,15 @@ export const measureRoots = (
           const style = getComputedStyle(node);
           if (node === el || clips(style.overflowX) || clips(style.overflowY)) {
             const r = node.getBoundingClientRect();
+            if (node === el) {
+              // Text is clipped at the content box of its own element (padding/border excluded).
+              const px = (value: string) => parseFloat(value) || 0;
+              left = Math.max(left, r.left + px(style.borderLeftWidth) + px(style.paddingLeft));
+              top = Math.max(top, r.top + px(style.borderTopWidth) + px(style.paddingTop));
+              right = Math.min(right, r.right - px(style.borderRightWidth) - px(style.paddingRight));
+              bottom = Math.min(bottom, r.bottom - px(style.borderBottomWidth) - px(style.paddingBottom));
+              continue;
+            }
             left = Math.max(left, r.left);
             top = Math.max(top, r.top);
             right = Math.min(right, r.right);
