@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 
 // The one place that knows which ports the E2E suite uses (playwright.config.ts,
@@ -8,7 +9,8 @@ import { resolve } from "node:path";
 // or agents often run the suite on one machine, so the defaults are derived
 // from the checkout path: every checkout gets its own stable pair of ports and
 // parallel runs no longer talk to each other's servers. E2E_WEB_PORT /
-// E2E_BACKEND_PORT still win when set.
+// E2E_BACKEND_PORT still win when set (also the escape hatch for the rare hash
+// collision between two checkouts: Playwright then fails loudly, never silently).
 //
 // Both ranges sit below Linux' ephemeral port range (32768+), so outgoing
 // connections do not grab them, and they do not overlap, so web !== backend.
@@ -53,6 +55,7 @@ export const resolveE2EPorts = (
 };
 
 // Repo root = four levels above this file (apps/web/e2e/support).
-export const checkoutRoot = resolve(import.meta.dirname, "../../../..");
+// realpath: the same checkout reached through a symlink keeps its ports.
+export const checkoutRoot = realpathSync(resolve(import.meta.dirname, "../../../.."));
 
 export const e2ePorts: E2EPorts = resolveE2EPorts(process.env, checkoutRoot);
