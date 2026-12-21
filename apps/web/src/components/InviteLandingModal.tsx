@@ -26,11 +26,9 @@ const InviteLandingModal = memo(function InviteLandingModal({
       title={t("modal.joinList")}
       onClose={onClose}
       bodyClassName="invite-landing"
+      actionsClassName="modal__actions--stacked"
       actions={
         <>
-          <button type="button" className="text-button" onClick={onJoinHere}>
-            {t("inviteLanding.joinHere")}
-          </button>
           <button type="button" className="primary-button" onClick={onCopy}>
             {isCopied ? (
               <>
@@ -38,6 +36,9 @@ const InviteLandingModal = memo(function InviteLandingModal({
                 <span aria-hidden="true"> ✓</span>
               </>
             ) : t("inviteLanding.copy")}
+          </button>
+          <button type="button" className="text-button" onClick={onJoinHere}>
+            {t("inviteLanding.joinHere")}
           </button>
         </>
       }

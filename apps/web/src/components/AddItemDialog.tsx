@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { getItemIcon } from "../domain/categories";
 import { parseItemInput } from "../domain/inputParser";
 import { useI18n } from "../i18n";
+import Modal from "./Modal";
 import type { Locale } from "../i18n/config";
 
 export type AddItemDialogHandle = {
@@ -129,51 +130,46 @@ const AddItemDialog = memo(function AddItemDialog({
   if (!isOpen) {return null;}
 
   const dialog = (
-    <div className="modal-backdrop add-dialog" role="dialog" aria-modal="true" onClick={onClose}>
-      <div
-        className="modal"
-        onClick={(event) => {
-          event.stopPropagation();
-        }}
-      >
-        <form
-          className="add-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onAddItem();
-          }}
-        >
-          <input
-            ref={inputRef}
-            value={itemName}
-            onChange={(event) => onItemNameChange(event.target.value)}
-            placeholder={t("addItem.placeholder")}
-            aria-label={t("addItem.itemName")}
-            maxLength={maxTextLength}
-          />
-        </form>
-        <div className="modal__grid">
-          {duplicatePreview ? (
-            <DuplicatePreviewCard
-              name={duplicatePreview.name}
-              quantityOrUnit={duplicatePreview.quantityOrUnit}
-              locale={locale}
-              duplicateWarningLabel={duplicateWarningLabel}
-              duplicateAriaLabel={duplicateAriaLabel}
-              onAddSuggestion={onAddSuggestion}
-            />
-          ) : null}
-          {suggestions.map((name) => (
-            <SuggestionCard
-              key={name === trimmedItemName ? "__typed-preview__" : name}
-              name={name}
-              locale={locale}
-              onAddSuggestion={onAddSuggestion}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
+    <Modal
+      className="add-dialog"
+      title={t("bottom.addItem")}
+      closeLabel={t("common.close")}
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onAddItem();
+      }}
+      pinned={
+        <input
+          ref={inputRef}
+          value={itemName}
+          onChange={(event) => onItemNameChange(event.target.value)}
+          placeholder={t("addItem.placeholder")}
+          aria-label={t("addItem.itemName")}
+          maxLength={maxTextLength}
+        />
+      }
+      bodyClassName="modal__grid"
+    >
+      {duplicatePreview ? (
+        <DuplicatePreviewCard
+          name={duplicatePreview.name}
+          quantityOrUnit={duplicatePreview.quantityOrUnit}
+          locale={locale}
+          duplicateWarningLabel={duplicateWarningLabel}
+          duplicateAriaLabel={duplicateAriaLabel}
+          onAddSuggestion={onAddSuggestion}
+        />
+      ) : null}
+      {suggestions.map((name) => (
+        <SuggestionCard
+          key={name === trimmedItemName ? "__typed-preview__" : name}
+          name={name}
+          locale={locale}
+          onAddSuggestion={onAddSuggestion}
+        />
+      ))}
+    </Modal>
   );
 
   return createPortal(dialog, document.body);
