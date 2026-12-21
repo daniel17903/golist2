@@ -2291,7 +2291,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 40vh;
-  overflow-y: auto;
+  /* The sheet's single scroll area scrolls this list too. */
   padding-left: 28px;
 }
