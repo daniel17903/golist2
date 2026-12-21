@@ -30,10 +30,12 @@ const updateKeyboardInset = () => {
   document.documentElement.style.setProperty(KEYBOARD_INSET_CSS_VAR, `${keyboardInset}px`);
   // The visual viewport can be panned to the bottom of the layout viewport while the keyboard is open (inset 0 but
   // offsetTop > 0), so the offset must not depend on the inset. Pinch zoom (scale > 1) moves it too and is no keyboard.
-  const offsetTop = viewport.scale <= 1.01 ? Math.max(0, Math.round(viewport.offsetTop)) : 0;
+  const isPinchZoomed = viewport.scale > 1.01;
+  const offsetTop = isPinchZoomed ? 0 : Math.max(0, Math.round(viewport.offsetTop));
   document.documentElement.style.setProperty(KEYBOARD_OFFSET_TOP_CSS_VAR, `${offsetTop}px`);
-  // The sheets shrink with the visible height: afterwards the focused field may need to be scrolled back in.
-  if (viewport.height < lastVisibleHeight) {
+  // The sheets shrink with the visible height: afterwards the focused field may need to be scrolled back in. Not
+  // while pinch-zoomed: zooming shrinks the visual viewport too, and the user is positioning the view on purpose.
+  if (viewport.height < lastVisibleHeight && !isPinchZoomed) {
     keepFocusedFieldVisible();
   }
   lastVisibleHeight = viewport.height;

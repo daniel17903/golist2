@@ -33,7 +33,7 @@ const ToastStacks = memo(function ToastStacks({
   const { t } = useI18n();
 
   return (
-    <>
+    <div className="toast-dock">
       <div className="app-toast-stack" aria-live="polite" aria-atomic="false">
         {appToasts.map((toast) => (
           <div key={toast.id} className={`app-toast app-toast--${toast.tone}`} role="status">
@@ -67,7 +67,7 @@ const ToastStacks = memo(function ToastStacks({
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 });
 

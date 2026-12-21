@@ -22,7 +22,7 @@ import type { Locator, Page } from "@playwright/test";
 
 declare global {
   interface Window {
-    __simulatedKeyboard?: { set: (keyboardHeight: number, offsetTop: number) => void };
+    __simulatedKeyboard?: { set: (keyboardHeight: number, offsetTop: number, scale?: number) => void };
   }
 }
 
@@ -31,6 +31,8 @@ export type KeyboardState = {
   height: number;
   /** How far the visual viewport is scrolled down inside the layout viewport. */
   offsetTop: number;
+  /** Pinch-zoom factor of the visual viewport (default 1). */
+  scale?: number;
 };
 
 export type VisibleArea = { top: number; bottom: number; height: number };
@@ -51,9 +53,10 @@ export const installSimulatedVisualViewport = async (page: Page) => {
     });
     Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
     window.__simulatedKeyboard = {
-      set(keyboardHeight, offsetTop) {
+      set(keyboardHeight, offsetTop, scale = 1) {
         state.keyboardHeight = keyboardHeight;
         state.offsetTop = offsetTop;
+        state.scale = scale;
         viewport.dispatchEvent(new Event("resize"));
         viewport.dispatchEvent(new Event("scroll"));
       },
@@ -61,12 +64,12 @@ export const installSimulatedVisualViewport = async (page: Page) => {
   });
 };
 
-export const openKeyboard = async (page: Page, { height, offsetTop = 0 }: KeyboardState) => {
+export const openKeyboard = async (page: Page, { height, offsetTop = 0, scale = 1 }: KeyboardState) => {
   await page.evaluate(
-    ({ height, offsetTop }) => {
-      window.__simulatedKeyboard?.set(height, offsetTop);
+    ({ height, offsetTop, scale }) => {
+      window.__simulatedKeyboard?.set(height, offsetTop, scale);
     },
-    { height, offsetTop },
+    { height, offsetTop, scale },
   );
 };
 

@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useState, type FormEvent } from "react";
 import Modal from "./Modal";
+import SegmentChoice, { type SegmentOption } from "./SegmentChoice";
 import { useI18n } from "../i18n";
 import { sharingApiClient, type ApiConnector } from "../sharing/apiClient";
 import { useStore } from "../state/useStore";
@@ -17,6 +18,11 @@ type View =
   // or regenerating it.
   | { kind: "url"; url: string; label: string };
 
+const accessOptions: SegmentOption[] = [
+  { value: "all", labelKey: "aiConnectors.accessAll" },
+  { value: "selected", labelKey: "aiConnectors.accessSelected" },
+];
+
 const formatDate = (iso: string, locale: string) =>
   new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 
@@ -32,6 +38,8 @@ const AiConnectorsModal = memo(function AiConnectorsModal({ isOpen, deviceId, on
   const [selectedListIds, setSelectedListIds] = useState<string[]>([]);
   const [isCopied, setIsCopied] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const handleAccessChange = useCallback((value: string) => setIncludeAllLists(value === "all"), []);
 
   const reload = useCallback(async () => {
     if (!deviceId) {return;}
@@ -157,19 +165,23 @@ const AiConnectorsModal = memo(function AiConnectorsModal({ isOpen, deviceId, on
       <Modal
         title={t("aiConnectors.urlTitle", { label: view.label })}
         onClose={onClose}
+        closeLabel={t("common.close")}
+        actionsClassName="modal__actions--stacked"
         actions={
-          <button type="button" className="text-button" onClick={backToOverview}>
-            {t("aiConnectors.done")}
-          </button>
+          <>
+            <button type="button" className="primary-button" onClick={() => handleCopy(view.url)}>
+              {isCopied ? t("aiConnectors.copied") : t("aiConnectors.copy")}
+            </button>
+            <button type="button" onClick={backToOverview}>
+              {t("aiConnectors.done")}
+            </button>
+          </>
         }
       >
         <div className="modal__field">
           <label htmlFor="ai-connector-url">{t("aiConnectors.url")}</label>
           <input id="ai-connector-url" value={view.url} readOnly onFocus={(event) => event.currentTarget.select()} />
         </div>
-        <button type="button" className="text-button ai-connectors__copy" onClick={() => handleCopy(view.url)}>
-          {isCopied ? t("aiConnectors.copied") : t("aiConnectors.copy")}
-        </button>
         <p className="ai-connectors__hint">{t("aiConnectors.howTo")}</p>
         <p className="ai-connectors__hint">{t("aiConnectors.secretHint")}</p>
       </Modal>
@@ -183,56 +195,60 @@ const AiConnectorsModal = memo(function AiConnectorsModal({ isOpen, deviceId, on
         title={view.connector ? t("aiConnectors.editTitle") : t("aiConnectors.addTitle")}
         onClose={onClose}
         onSubmit={handleSave}
+        pinned={
+          <div className="modal__field">
+            <label htmlFor="ai-connector-label">{t("aiConnectors.label")}</label>
+            <input
+              id="ai-connector-label"
+              value={label}
+              maxLength={60}
+              onChange={(event) => setLabel(event.target.value)}
+              placeholder={t("aiConnectors.labelPlaceholder")}
+              autoFocus
+            />
+          </div>
+        }
         actions={
           <>
-            <button type="button" className="text-button" onClick={backToOverview}>
+            <button type="button" onClick={backToOverview}>
               {t("common.cancel")}
             </button>
-            <button type="submit" className="text-button" disabled={isSaveDisabled}>
+            <button type="submit" disabled={isSaveDisabled}>
               {view.connector ? t("common.save") : t("aiConnectors.create")}
             </button>
           </>
         }
       >
-        <div className="modal__field">
-          <label htmlFor="ai-connector-label">{t("aiConnectors.label")}</label>
-          <input
-            id="ai-connector-label"
-            value={label}
-            maxLength={60}
-            onChange={(event) => setLabel(event.target.value)}
-            placeholder={t("aiConnectors.labelPlaceholder")}
-          />
-        </div>
-        <fieldset className="ai-connectors__scope">
-          <legend>{t("aiConnectors.access")}</legend>
-          <label className="ai-connectors__option">
-            <input type="radio" checked={includeAllLists} onChange={() => setIncludeAllLists(true)} />
-            {t("aiConnectors.accessAll")}
-          </label>
-          <label className="ai-connectors__option">
-            <input type="radio" checked={!includeAllLists} onChange={() => setIncludeAllLists(false)} />
-            {t("aiConnectors.accessSelected")}
-          </label>
-          {!includeAllLists ? (
-            <div className="ai-connectors__lists">
-              {lists.map((list) => (
-                <label key={list.id} className="ai-connectors__option">
+        <SegmentChoice
+          label={t("aiConnectors.access")}
+          value={includeAllLists ? "all" : "selected"}
+          options={accessOptions}
+          onChange={handleAccessChange}
+        />
+        {!includeAllLists ? (
+          <div className="ai-connectors__lists">
+            {lists.map((list) => {
+              const isSelected = selectedListIds.includes(list.id);
+              return (
+                <label key={list.id} className="ai-connectors__list-option">
                   <input
                     type="checkbox"
-                    checked={selectedListIds.includes(list.id)}
+                    checked={isSelected}
                     onChange={(event) =>
                       setSelectedListIds((current) =>
                         event.target.checked ? [...current, list.id] : current.filter((id) => id !== list.id),
                       )
                     }
                   />
-                  {list.name}
+                  <span className="ai-connectors__list-name">{list.name}</span>
+                  <span className="ai-connectors__list-mark" aria-hidden="true">
+                    {isSelected ? "✓" : "○"}
+                  </span>
                 </label>
-              ))}
-            </div>
-          ) : null}
-        </fieldset>
+              );
+            })}
+          </div>
+        ) : null}
         {errorMessage}
       </Modal>
     );
@@ -242,15 +258,13 @@ const AiConnectorsModal = memo(function AiConnectorsModal({ isOpen, deviceId, on
     <Modal
       title={t("aiConnectors.title")}
       onClose={onClose}
+      closeLabel={t("common.close")}
+      actionsClassName="modal__actions--stacked"
       actions={
-        <>
-          <button type="button" className="text-button" onClick={onClose}>
-            {t("common.close")}
-          </button>
-          <button type="button" className="text-button" onClick={() => openForm()} disabled={!deviceId}>
-            {t("aiConnectors.add")}
-          </button>
-        </>
+        <button type="button" className="primary-button" onClick={() => openForm()} disabled={!deviceId}>
+          <span aria-hidden="true">＋ </span>
+          {t("aiConnectors.add")}
+        </button>
       }
     >
       <p className="ai-connectors__hint">{t("aiConnectors.intro")}</p>
@@ -269,21 +283,21 @@ const AiConnectorsModal = memo(function AiConnectorsModal({ isOpen, deviceId, on
               </span>
             </div>
             <div className="ai-connectors__item-actions">
-              <button type="button" className="text-button" onClick={() => openForm(connector)} disabled={isBusy}>
+              <button type="button" onClick={() => openForm(connector)} disabled={isBusy}>
                 {t("aiConnectors.edit")}
               </button>
-              <button type="button" className="text-button" onClick={() => handleRegenerate(connector)} disabled={isBusy}>
+              <button type="button" onClick={() => handleRegenerate(connector)} disabled={isBusy}>
                 {t("aiConnectors.newUrl")}
               </button>
-              <button
-                type="button"
-                className="text-button text-button--danger"
-                onClick={() => handleDelete(connector)}
-                disabled={isBusy}
-              >
-                {confirmDeleteId === connector.connectorId ? t("aiConnectors.confirmRemove") : t("aiConnectors.remove")}
-              </button>
             </div>
+            <button
+              type="button"
+              className="ai-connectors__remove"
+              onClick={() => handleDelete(connector)}
+              disabled={isBusy}
+            >
+              {confirmDeleteId === connector.connectorId ? t("aiConnectors.confirmRemove") : t("aiConnectors.remove")}
+            </button>
           </li>
         ))}
       </ul>

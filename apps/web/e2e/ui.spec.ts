@@ -7,7 +7,7 @@ test.describe("settings and i18n", () => {
     await app.drawer.getByRole("button", { name: "Settings" }).click();
     const dialog = app.page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Settings" })).toBeVisible();
-    await dialog.getByLabel("Language").selectOption("de");
+    await dialog.getByRole("radio", { name: "German" }).check();
 
     await expect(dialog.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
     await dialog.getByRole("button", { name: "Schließen" }).click();

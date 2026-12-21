@@ -173,12 +173,8 @@ const LegalModal = memo(function LegalModal({ isOpen, type, onClose }: LegalModa
   return (
     <Modal
       onClose={onClose}
+      closeLabel={t("common.close")}
       bodyClassName="legal-modal__body"
-      actions={
-        <button type="button" className="text-button" onClick={onClose}>
-          {t("common.close")}
-        </button>
-      }
     >
       <div
         className="legal-modal__content"
