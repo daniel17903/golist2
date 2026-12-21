@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Claude Code cloud sessions: install deps and wire up the Playwright browser.
 # The real work lives in scripts/agent-setup.sh so other agents can use it.
 set -euo pipefail

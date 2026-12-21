@@ -1,10 +1,17 @@
 // Decides whether a Bash command (as Claude Code passes it to a PreToolUse
 // hook) pushes commits, for pre-push-verify.sh.
 // Tests: node --test .claude/hooks/is-git-push.test.mjs
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 // `git [global options] push [args]`, after start of line or `;`, `&&`, `|`, `(`, a path (`/usr/bin/git`).
-const pushPattern = /(?:^|[\s;&|(/])git(?:[ \t]+(?:-C[ \t]+\S+|-c[ \t]+\S+|--?[\w-]+(?:=\S+)?))*[ \t]+push\b([^;&|\n)]*)/g;
+// An option argument is one shell word: backslash escapes such as `my\ dir` count as part of it
+// (quoted words were already reduced to `""` by stripNonCommandText).
+const word = String.raw`(?:\\.|[^\s\\])+`;
+const pushPattern = new RegExp(
+  String.raw`(?:^|[\s;&|(/])git(?:[ \t]+(?:-C[ \t]+${word}|-c[ \t]+${word}|--?[\w-]+(?:=${word})?))*[ \t]+push\b([^;&|\n)]*)`,
+  "g",
+);
 
 const stripNonCommandText = (command) =>
   command
@@ -27,7 +34,15 @@ const onlyDeletes = (args) => {
 export const isGitPush = (command) =>
   [...stripNonCommandText(command).matchAll(pushPattern)].some((match) => !onlyDeletes(match[1]));
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// import.meta.url is the real path; argv[1] is the path as invoked, which differs for a symlinked checkout.
+const invokedPath = (() => {
+  try {
+    return realpathSync(process.argv[1] ?? "");
+  } catch {
+    return process.argv[1] ?? "";
+  }
+})();
+if (import.meta.url === pathToFileURL(invokedPath).href) {
   let raw = "";
   process.stdin.on("data", (chunk) => (raw += chunk));
   process.stdin.on("end", () => {
