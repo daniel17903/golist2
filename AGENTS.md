@@ -42,7 +42,7 @@
   colours are CSS variables on `:root` (`--paper`, `--tile`, `--bar`, `--pop`, `--fab-ink`, `--sheet`, `--field`, `--active`,
   `--overlay`, `--note`, `--track`, `--label`, `--legal`, `--aqua`, `--yellow`, `--green`, `--danger`, `--late`, `--close`);
   use the tokens instead of hex values. Main view (header with rainbow arcs, tile grid, bottom bar with FAB cut-out,
-  notes, "All done!" state) and the lists drawer are Brise; the add/edit/todo/stats/create/join/invite/language dialogs are Brise sheets (`Modal.tsx`); settings, AI assistants and legal texts migrate in follow-up PRs. Item text rule: name 15px
+  notes, "All done!" state) and the lists drawer are Brise; the add/edit/todo/stats/create/join/invite/language dialogs, settings, AI assistants and legal texts are Brise sheets (`Modal.tsx`; segment choices — language, AI access — use `SegmentChoice.tsx`, native radios inside a visually transparent hit area). Toasts live in one `.toast-dock` (110px above the bottom, app notes above undo notes); while a sheet is open the dock moves to the top of the screen so it never covers the sheet's buttons. Item text rule: name 15px
   (max. 2 lines), quantity 13px (1 line), icon 56px up to a 420px viewport and 64px above, tiles grow with their text.
 - **localStorage keys**: `golist.deviceId`, `golist.selectedListId`, `golist.listLastUsedAt` (when this device last
   opened each list; orders the lists drawer, never synced), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
