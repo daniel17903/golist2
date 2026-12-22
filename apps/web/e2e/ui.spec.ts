@@ -18,6 +18,20 @@ test.describe("settings and i18n", () => {
     await expect(app.page.getByRole("button", { name: "Eintrag hinzufügen" })).toBeVisible();
   });
 
+  test("the language segments work with the keyboard like a radio group", async ({ app }) => {
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    const dialog = app.page.getByRole("dialog");
+    const group = dialog.getByRole("radiogroup", { name: "Language" });
+    await expect(group.getByRole("radio", { name: "English" })).toBeChecked();
+    await group.getByRole("radio", { name: "English" }).focus();
+    // Segments are ordered German, English, Spanish: the arrow keys move the selection.
+    await app.page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: "Deutsch" })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: "Deutsch" })).toBeFocused();
+  });
+
   test.describe("with a German browser", () => {
     test.use({ locale: "de-DE" });
 
