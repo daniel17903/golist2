@@ -11,7 +11,9 @@ type SettingsModalProps = {
   onOpenAiConnectors?: () => void;
 };
 
-const languageOptions: SegmentOption[] = supportedLocales.map((entry) => ({ value: entry, labelKey: `language.${entry}` }));
+// German, English, Spanish: the order of the reference.
+const languageOrder: readonly Locale[] = ["de", "en", "es"];
+const languageOptions: SegmentOption[] = languageOrder.map((entry) => ({ value: entry, labelKey: `language.${entry}` }));
 
 const toLocale = (value: string): Locale | undefined => supportedLocales.find((locale) => locale === value);
 

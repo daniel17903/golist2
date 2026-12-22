@@ -2297,8 +2297,10 @@ body:has(.modal-backdrop) .toast-dock {
   letter-spacing: -0.25px;
 }
 
-.settings-section h3 + p {
+.settings-section p {
   margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 /* The language field is headed like the other settings section (reference: both are h3). */
