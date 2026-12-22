@@ -128,7 +128,11 @@ describe("client item conflict resolution (storeSyncBridge)", () => {
     return new Map(items.map((item) => [item.id, buildItemHash(item)]));
   };
 
-  it("ends in the last-write-wins state regardless of arrival order", async () => {
+  // 300 runs of up to 8 fake-IndexedDB writes sit close to the default 5 s on a loaded
+  // machine (5.5 s measured at load average 29) and time out when several agents run tests
+  // in parallel (#414). The generous limit only absorbs machine load; the property and its
+  // run count stay as they are.
+  it("ends in the last-write-wins state regardless of arrival order", { timeout: 30_000 }, async () => {
     await fc.assert(
       fc.asyncProperty(withPermutation(fc.array(itemArb, { minLength: 1, maxLength: 8 })), async ([patches, shuffled]) => {
         const forward = await applyAll([], patches);

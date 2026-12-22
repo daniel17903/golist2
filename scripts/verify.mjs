@@ -6,6 +6,8 @@
 //   node scripts/verify.mjs --full     # everything, including Playwright E2E
 //   node scripts/verify.mjs --changed --base origin/main
 //   node scripts/verify.mjs --changed --list   # only print which checks would run
+//   node scripts/verify.mjs --changed --needs-playwright   # print "yes" or "no" only (the pre-push hook
+//                                                          # takes the Playwright lock only for "yes")
 //
 // Every check runs even if an earlier one fails; a summary is printed at the
 // end and the exit code is non-zero if anything failed.
@@ -21,7 +23,7 @@ const checks = {
   typecheckWeb: { label: "web typecheck", cmd: ["npm", "run", "typecheck", "-w", "apps/web"] },
   testWeb: { label: "web unit + sync sim tests", cmd: ["npm", "run", "test", "-w", "apps/web"] },
   buildWeb: { label: "web build", cmd: ["npm", "run", "build", "-w", "apps/web"] },
-  e2eWeb: { label: "web E2E (Playwright)", cmd: ["npm", "run", "test:e2e", "-w", "apps/web"] },
+  e2eWeb: { label: "web E2E (Playwright)", cmd: ["npm", "run", "test:e2e", "-w", "apps/web"], playwright: true },
   lintBackend: { label: "backend lint", cmd: ["npm", "run", "lint", "-w", "apps/backend"] },
   typecheckBackend: { label: "backend typecheck", cmd: ["npm", "run", "typecheck", "-w", "apps/backend"] },
   testBackend: { label: "backend tests", cmd: ["npm", "run", "test", "-w", "apps/backend"] },
@@ -106,19 +108,26 @@ const checksForChanges = (files) => {
   return order.filter((name) => selected.has(name));
 };
 
+const needsPlaywright = args.includes("--needs-playwright");
+
 let selected;
 if (mode === "full") {
   selected = [...defaultChecks, "buildWeb", "buildBackend", "e2eWeb"];
 } else if (mode === "changed") {
   const files = changedFiles();
-  console.log(`[verify] ${files.length} changed file(s) vs ${baseRef}`);
+  if (!needsPlaywright) console.log(`[verify] ${files.length} changed file(s) vs ${baseRef}`);
   selected = checksForChanges(files);
-  if (selected.length === 0) {
+  if (selected.length === 0 && !needsPlaywright) {
     console.log("[verify] nothing to check for these changes");
     process.exit(0);
   }
 } else {
   selected = defaultChecks;
+}
+
+if (needsPlaywright) {
+  console.log(selected.some((name) => checks[name].playwright) ? "yes" : "no");
+  process.exit(0);
 }
 
 if (args.includes("--list")) {

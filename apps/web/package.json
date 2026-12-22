@@ -10,12 +10,12 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.sim.json --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "bash ../../scripts/with-playwright-lock.sh playwright test",
     "test:sim": "vitest run --project sim",
     "test:unit": "vitest run --project unit",
     "test:sync-fuzz": "vitest run --config vitest.fuzz.config.ts",
-    "test:visual": "playwright test -c playwright.visual.config.ts",
-    "test:visual:baseline": "VISUAL_MODE=baseline playwright test -c playwright.visual.config.ts --update-snapshots",
+    "test:visual": "bash ../../scripts/with-playwright-lock.sh playwright test -c playwright.visual.config.ts",
+    "test:visual:baseline": "VISUAL_MODE=baseline bash ../../scripts/with-playwright-lock.sh playwright test -c playwright.visual.config.ts --update-snapshots",
     "test:visual:report": "tsx e2e/visual/report-cli.ts"
   },
   "dependencies": {
