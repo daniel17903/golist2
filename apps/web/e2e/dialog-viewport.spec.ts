@@ -63,8 +63,12 @@ const expectSheetInsideViewport = async (page: Page, where: string, dialog: Loca
 };
 
 // Tap the backdrop strip above the sheet (centred, away from the drawer's edge-swipe zone).
+// Stacked sheets (AI assistants over the settings) close one by one: tap again until none is left.
 const close = async (page: Page, dialog: Locator) => {
-  await page.mouse.click((page.viewportSize()?.width ?? 320) / 2, 4);
+  for (let taps = 0; taps < 3 && (await dialog.count()) > 0; taps += 1) {
+    await page.mouse.click((page.viewportSize()?.width ?? 320) / 2, 4);
+    await page.waitForTimeout(300);
+  }
   await expect(dialog).toHaveCount(0);
 };
 
@@ -173,7 +177,8 @@ const runAll = async (
 
 test.describe("dialogs stay inside the viewport", () => {
   test("shopping list dialogs", async ({ app }) => {
-    test.slow();
+    // Eleven dialogs at nine viewports, several of them reached through the settings.
+    test.setTimeout(300_000);
     await seedItems(app, [
       ...Array.from({ length: 14 }, (_, index) => ({ name: `Zutat Nummer ${index + 1}`, deleted: true })),
       { name: "Äpfel", quantityOrUnit: "1 kg" },
