@@ -1707,9 +1707,14 @@ body {
   pointer-events: none;
 }
 
+/* The sheet's round close button sits at its top right: the dock keeps 64px clear of it (left aligned in the sheet's
+   column, 560px max like the sheet), so a note never hides the way out of a tall sheet. */
 body:has(.modal-backdrop) .toast-dock {
   bottom: auto;
   top: calc(var(--keyboard-offset-top, 0px) + max(12px, env(safe-area-inset-top)));
+  left: max(12px, calc(50% - 268px));
+  transform: none;
+  width: min(460px, calc(100% - 76px));
 }
 
 .app-toast-stack,
@@ -2391,7 +2396,6 @@ body:has(.modal-backdrop) .toast-dock {
 /* Text-only danger action; the confirm text can be long, so it wraps instead of being cut. */
 .modal__body .ai-connectors__remove {
   align-self: flex-start;
-  min-height: 36px;
   padding: 6px 0;
   border: none;
   background: transparent;
@@ -2453,6 +2457,11 @@ body:has(.modal-backdrop) .toast-dock {
 }
 
 @supports not selector(:has(*)) {
+  /* The visible checkbox shows the state; the mark would repeat it. */
+  .ai-connectors__list-mark {
+    display: none;
+  }
+
   .modal__body .ai-connectors__list-option input {
     position: static;
     inset: auto;

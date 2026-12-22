@@ -17,7 +17,8 @@ const JoinListModal = lazy(() => import("./components/JoinListModal"));
 const InviteLandingModal = lazy(() => import("./components/InviteLandingModal"));
 const SettingsModal = lazy(() => import("./components/SettingsModal"));
 const LegalModal = lazy(() => import("./components/LegalModal"));
-const AiConnectorsModal = lazy(() => import("./components/AiConnectorsModal"));
+const loadAiConnectorsModal = () => import("./components/AiConnectorsModal");
+const AiConnectorsModal = lazy(loadAiConnectorsModal);
 const ListStatsModal = lazy(() => import("./components/ListStatsModal"));
 const TodoStatsModal = lazy(() => import("./components/TodoStatsModal"));
 import { useAppBootstrap } from "./hooks/useAppBootstrap";
@@ -111,6 +112,13 @@ const App = () => {
   const isJoinListModalOpen = stack.includes("join-list");
   const isInviteLandingOpen = stack.includes("invite-landing");
   const isSettingsModalOpen = stack.includes("settings");
+  // The AI sheet replaces the settings sheet on screen: load its chunk while the settings are open, so the
+  // settings never vanish into an empty screen while it downloads.
+  useEffect(() => {
+    if (isSettingsModalOpen) {
+      void loadAiConnectorsModal();
+    }
+  }, [isSettingsModalOpen]);
   const isListStatsOpen = stack.includes("list-stats");
   const isLegalModalOpen = stack.includes("legal");
   const isAiConnectorsOpen = stack.includes("ai-connectors");

@@ -193,7 +193,8 @@ test.describe("joining failures", () => {
       await expect(note).toBeVisible();
       const covered = await app.page.getByRole("dialog").evaluate((dialog) =>
         Array.from(dialog.querySelectorAll<HTMLElement>("input, textarea, select, button"))
-          .filter((control) => !control.closest("[aria-hidden=true]") && control.getBoundingClientRect().width >= 8)
+          // The sheet's round close button is aria-hidden (a pointer shortcut) but must stay uncovered too.
+          .filter((control) => (!control.closest("[aria-hidden=true]") || control.classList.contains("modal__close")) && control.getBoundingClientRect().width >= 8)
           .filter((control) => {
             control.scrollIntoView({ block: "nearest" });
             const box = control.getBoundingClientRect();
