@@ -7,7 +7,7 @@ test.describe("settings and i18n", () => {
     await app.drawer.getByRole("button", { name: "Settings" }).click();
     const dialog = app.page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Settings" })).toBeVisible();
-    await dialog.getByLabel("Language").selectOption("de");
+    await dialog.getByRole("radio", { name: "German" }).check();
 
     await expect(dialog.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
     await dialog.getByRole("button", { name: "Schließen" }).click();
@@ -16,6 +16,20 @@ test.describe("settings and i18n", () => {
 
     await app.page.reload();
     await expect(app.page.getByRole("button", { name: "Eintrag hinzufügen" })).toBeVisible();
+  });
+
+  test("the language segments work with the keyboard like a radio group", async ({ app }) => {
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    const dialog = app.page.getByRole("dialog");
+    const group = dialog.getByRole("radiogroup", { name: "Language" });
+    await expect(group.getByRole("radio", { name: "English" })).toBeChecked();
+    await group.getByRole("radio", { name: "English" }).focus();
+    // Segments are ordered German, English, Spanish: the arrow keys move the selection.
+    await app.page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: "Deutsch" })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: "Deutsch" })).toBeFocused();
   });
 
   test.describe("with a German browser", () => {
@@ -169,6 +183,33 @@ test.describe("joining failures", () => {
     await expect(app.listTitle).toHaveText("Shopping list");
   });
 
+  // Issue #427: a note must never sit on top of a sheet's buttons, whatever the screen size.
+  test("the failure note does not cover the controls of the open join dialog", async ({ app }) => {
+    await app.waitForRealtimeSync();
+    for (const [width, height] of [[320, 568], [390, 844], [430, 932], [844, 390]]) {
+      await app.page.setViewportSize({ width, height });
+      await app.joinList("0b6f2c1e-4b8a-4f3e-9c2d-7a1b2c3d4e5f");
+      const note = app.page.getByRole("status").filter({ hasText: /Shared list could not be loaded/ });
+      await expect(note).toBeVisible();
+      const covered = await app.page.getByRole("dialog").evaluate((dialog) =>
+        Array.from(dialog.querySelectorAll<HTMLElement>("input, textarea, select, button"))
+          // The sheet's round close button is aria-hidden (a pointer shortcut) but must stay uncovered too.
+          .filter((control) => (!control.closest("[aria-hidden=true]") || control.classList.contains("modal__close")) && control.getBoundingClientRect().width >= 8)
+          .filter((control) => {
+            control.scrollIntoView({ block: "nearest" });
+            const box = control.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            // The note lives outside the dialog: a hit target outside means it covers the control.
+            return !hit || !dialog.contains(hit);
+          })
+          .map((control) => control.textContent?.trim() || control.getAttribute("aria-label") || control.tagName),
+      );
+      expect(covered, `${width}x${height}: controls hidden behind the note`).toEqual([]);
+      await app.page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(note).toHaveCount(0, { timeout: 8000 });
+    }
+  });
+
   test("an unknown share token in the URL tells the user it failed and keeps the app usable", async ({ app }) => {
     await app.page.goto("/?shareToken=0b6f2c1e-4b8a-4f3e-9c2d-7a1b2c3d4e5f");
     await expect(app.page.getByText(/Shared list could not be loaded/)).toBeVisible();
@@ -228,5 +269,40 @@ test.describe("drawer edge swipe on a touch device", () => {
     await edgeSwipe(app, 65, { release: true });
     await expect(app.drawer).toBeHidden();
     await expect(app.page.locator(".drawer.drawer--open")).toHaveCount(0);
+  });
+});
+
+test.describe("sheets next to the permanent lists column (desktop)", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("settings, AI assistants and legal texts open from the column and lie over the whole window", async ({ app }) => {
+    const dialog = app.page.getByRole("dialog");
+    const expectSheetOverColumn = async (where: string) => {
+      const panel = await dialog.locator("> *").first().boundingBox();
+      expect(panel, `${where}: sheet rendered`).not.toBeNull();
+      // Centred in the window (not in the page next to the column) and above the column.
+      expect(panel!.x + panel!.width / 2, `${where}: sheet centred in the window`).toBeCloseTo(640, 0);
+      const hit = await app.page.evaluate(() => document.elementFromPoint(100, 400)?.closest("[role=dialog]") !== null);
+      expect(hit, `${where}: the column is covered by the sheet's backdrop`).toBe(true);
+    };
+
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    await expect(dialog.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expectSheetOverColumn("settings");
+    await dialog.getByRole("button", { name: "Connect an AI assistant" }).click();
+    await expect(dialog.getByRole("heading", { name: "AI assistants" })).toBeVisible();
+    await expectSheetOverColumn("AI assistants");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await app.drawer.getByRole("button", { name: "Privacy policy" }).click();
+    await expect(dialog).toBeVisible();
+    await expectSheetOverColumn("privacy policy");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+    // The column is usable again.
+    await app.drawer.getByRole("button", { name: "Imprint" }).click();
+    await expect(dialog.getByRole("heading", { name: "Contact" })).toBeVisible();
   });
 });

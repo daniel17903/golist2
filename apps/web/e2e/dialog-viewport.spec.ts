@@ -11,6 +11,26 @@ import { scrollableAreas } from "./support/simulatedKeyboard";
 type Opened = { dialog: Locator; submit?: string };
 
 const longName = "Rindfleischsuppeneinlage und Schokoladenpuddingpulver";
+// One unbreakable word at the 60 character limit of a connector name.
+const longConnectorName = "Wochenend-Einkaufsassistent-mit-einem-wirklich-langen-Namen-x";
+
+const openSettings = async (app: GoListApp) => {
+  await app.openDrawer();
+  await app.drawer.getByRole("button", { name: "Settings" }).click();
+  await expect(app.page.getByRole("dialog").getByRole("heading", { name: "Settings" })).toBeVisible();
+};
+
+const openAiConnectors = async (app: GoListApp) => {
+  await openSettings(app);
+  await app.page.getByRole("dialog").getByRole("button", { name: "Connect an AI assistant" }).click();
+  await expect(app.page.getByRole("dialog").getByRole("heading", { name: "AI assistants" })).toBeVisible();
+};
+
+const openLegal = async (app: GoListApp, label: string) => {
+  await app.openDrawer();
+  await app.drawer.getByRole("button", { name: label }).click();
+  await expect(app.page.getByRole("dialog")).toBeVisible();
+};
 
 const expectSheetInsideViewport = async (page: Page, where: string, dialog: Locator, viewport: { width: number; height: number }) => {
   const panel = await dialog.locator("> *").first().boundingBox();
@@ -43,8 +63,12 @@ const expectSheetInsideViewport = async (page: Page, where: string, dialog: Loca
 };
 
 // Tap the backdrop strip above the sheet (centred, away from the drawer's edge-swipe zone).
+// Stacked sheets (AI assistants over the settings) close one by one: tap again until none is left.
 const close = async (page: Page, dialog: Locator) => {
-  await page.mouse.click((page.viewportSize()?.width ?? 320) / 2, 4);
+  for (let taps = 0; taps < 3 && (await dialog.count()) > 0; taps += 1) {
+    await page.mouse.click((page.viewportSize()?.width ?? 320) / 2, 4);
+    await page.waitForTimeout(300);
+  }
   await expect(dialog).toHaveCount(0);
 };
 
@@ -78,6 +102,39 @@ const shoppingDialogs: Array<[string, (app: GoListApp) => Promise<Opened>]> = [
     const dialog = app.page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Join shared list" })).toBeVisible();
     return { dialog };
+  }],
+  ["settings", async (app) => {
+    await openSettings(app);
+    return { dialog: app.page.getByRole("dialog") };
+  }],
+  ["AI assistants (list)", async (app) => {
+    await openAiConnectors(app);
+    return { dialog: app.page.getByRole("dialog") };
+  }],
+  ["AI assistants (form, picked lists)", async (app) => {
+    await openAiConnectors(app);
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("radio", { name: "Only these lists:" }).check();
+    await expect(dialog.getByRole("checkbox", { name: "Shopping list" })).toBeVisible();
+    return { dialog };
+  }],
+  ["AI assistants (connector URL)", async (app) => {
+    await openAiConnectors(app);
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(longConnectorName);
+    await dialog.getByRole("button", { name: "Create URL" }).click();
+    await expect(dialog.getByLabel("Connector URL")).toBeVisible();
+    return { dialog };
+  }],
+  ["imprint", async (app) => {
+    await openLegal(app, "Imprint");
+    return { dialog: app.page.getByRole("dialog") };
+  }],
+  ["privacy policy", async (app) => {
+    await openLegal(app, "Privacy policy");
+    return { dialog: app.page.getByRole("dialog") };
   }],
 ];
 
@@ -120,7 +177,8 @@ const runAll = async (
 
 test.describe("dialogs stay inside the viewport", () => {
   test("shopping list dialogs", async ({ app }) => {
-    test.slow();
+    // Eleven dialogs at nine viewports, several of them reached through the settings.
+    test.setTimeout(300_000);
     await seedItems(app, [
       ...Array.from({ length: 14 }, (_, index) => ({ name: `Zutat Nummer ${index + 1}`, deleted: true })),
       { name: "Äpfel", quantityOrUnit: "1 kg" },

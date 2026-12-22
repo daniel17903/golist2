@@ -149,7 +149,7 @@ test.describe("items", () => {
       await app.openDrawer();
       await app.drawer.getByRole("button", { name: "Settings" }).click();
       const dialog = app.page.getByRole("dialog");
-      await dialog.getByLabel("Language").selectOption("de");
+      await dialog.getByRole("radio", { name: "German" }).check();
       await dialog.getByRole("button", { name: "Schließen" }).click();
       await expect(dialog).toHaveCount(0);
       await expect(app.categoryHeadings).toHaveText(["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Getränke"]);
@@ -157,7 +157,7 @@ test.describe("items", () => {
       // A second switch from the German UI (all labels German now).
       await app.page.getByRole("button", { name: "Listenmenü öffnen" }).click();
       await app.drawer.getByRole("button", { name: "Einstellungen" }).click();
-      await app.page.getByRole("dialog").getByLabel("Sprache").selectOption("es");
+      await app.page.getByRole("dialog").getByRole("radio", { name: "Spanisch" }).check();
       await app.page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click();
       await expect(app.categoryHeadings).toHaveText(["Frutas y verduras", "Pan y bollería", "Lácteos y huevos", "Bebidas"]);
     });

@@ -488,19 +488,6 @@ body {
 
 
 
-.undo-toast-stack {
-  position: fixed;
-  left: 50%;
-  bottom: 68px;
-  transform: translateX(-50%);
-  width: min(420px, calc(100% - 24px));
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 40;
-  pointer-events: none;
-}
-
 .undo-toast {
   background: var(--note);
   color: #ffffff;
@@ -1280,18 +1267,40 @@ body {
   color: #ffffff;
   font-size: 14px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .legal-modal__content a {
   color: var(--aqua);
 }
 
+/* Legal texts (Brise reference 28/29): h1 19px, h2 17px, h3/h4 14px bold, body 14px / 1.45. Long words and URLs wrap. */
 .legal-modal__content h1,
 .legal-modal__content h2,
 .legal-modal__content h3,
 .legal-modal__content h4 {
   color: #ffffff;
-  margin: 10px 0 6px;
+  margin: 14px 0 8px;
+  line-height: 1.25;
+}
+
+.legal-modal__content h1 {
+  margin-top: 2px;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+
+.legal-modal__content h2 {
+  margin-top: 18px;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+
+.legal-modal__content h3,
+.legal-modal__content h4 {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
 }
 
 .legal-modal__content p,
@@ -1626,15 +1635,16 @@ body {
   right: 0;
   /* Floats above the FAB (which rises 30px over the bar), not over it. */
   bottom: calc(100% + 54px);
-  min-width: 180px;
-  max-width: 220px;
-  border-radius: 10px;
+  min-width: 200px;
+  max-width: min(260px, calc(100vw - 24px));
+  /* Same look as the notes (toasts): --note, 15px radius, 13px padding, 14px text. */
+  border-radius: 15px;
   background: var(--note);
   color: #ffffff;
   box-shadow: 0 6px 26px #0003;
-  font-size: 12px;
-  line-height: 1.35;
-  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 13px;
   text-align: left;
   opacity: 0;
   visibility: hidden;
@@ -1681,10 +1691,13 @@ body {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.app-toast-stack {
+/* Notes float 110px above the bottom edge (above the bar), app notes above undo notes. While a sheet is open they
+   move to the top of the screen instead, so they never cover the sheet's buttons (issue #427): sheets are docked to
+   the bottom, short ones leave the top free. The dock itself ignores pointers; only the notes take them. */
+.toast-dock {
   position: fixed;
   left: 50%;
-  bottom: calc(176px + env(safe-area-inset-bottom));
+  bottom: calc(110px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(460px, calc(100% - 24px));
   display: flex;
@@ -1692,6 +1705,23 @@ body {
   gap: 8px;
   z-index: 46;
   pointer-events: none;
+}
+
+/* The sheet's round close button sits at its top right: the dock keeps 64px clear of it (left aligned in the sheet's
+   column, 560px max like the sheet), so a note never hides the way out of a tall sheet. */
+body:has(.modal-backdrop) .toast-dock {
+  bottom: auto;
+  top: calc(var(--keyboard-offset-top, 0px) + max(12px, env(safe-area-inset-top)));
+  left: max(12px, calc(50% - 268px));
+  transform: none;
+  width: min(460px, calc(100% - 76px));
+}
+
+.app-toast-stack,
+.undo-toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .app-toast {
@@ -1718,12 +1748,6 @@ body {
   font: inherit;
   font-weight: 700;
   padding: 5px 4px;
-}
-
-/* Notes float 110px above the bottom edge (above the bar). */
-.undo-toast-stack {
-  bottom: calc(110px + env(safe-area-inset-bottom));
-  width: min(420px, calc(100% - 24px));
 }
 
 .bottom-bar {
@@ -2177,8 +2201,10 @@ body {
   text-align: center;
 }
 
-/* Segment choice: "from due date" / "from completion". The radios stay in the DOM, hidden. */
-.recurrence-input__anchor {
+/* Segment choice with native radios (SegmentChoice.tsx; also "from due date" / "from completion" in the recurrence
+   input). The radios stay in the DOM, visually hidden: the browser keeps the radio-group keyboard handling. */
+.recurrence-input__anchor,
+.segment-choice {
   display: flex;
   gap: 3px;
   padding: 4px;
@@ -2187,7 +2213,8 @@ body {
   font-size: 13px;
 }
 
-.recurrence-input__anchor label {
+.recurrence-input__anchor label,
+.segment-choice label {
   position: relative;
   flex: 1;
   display: flex;
@@ -2196,17 +2223,39 @@ body {
   padding: 10px 3px;
   border-radius: 11px;
   text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.recurrence-input__anchor label:has(input:checked) {
+.recurrence-input__anchor label:has(input:checked),
+.segment-choice label:has(input:checked) {
   background: var(--active);
   color: var(--aqua);
   font-weight: 650;
 }
 
-.recurrence-input__anchor label:has(input:focus-visible) {
+.recurrence-input__anchor label:has(input:focus-visible),
+.segment-choice label:has(input:focus-visible) {
   outline: 2px solid var(--aqua);
+}
+
+.segment-choice__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+/* The radios of a segment choice cover their whole segment (transparent), so a click or tap lands on the input. */
+.modal__body .segment-choice input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .modal__body .recurrence-input__anchor input[type="radio"] {
@@ -2228,8 +2277,10 @@ body {
 
 /* Without :has() the checked segment cannot be highlighted, so the radios stay visible. */
 @supports not selector(:has(*)) {
-  .modal__body .recurrence-input__anchor input[type="radio"] {
+  .modal__body .recurrence-input__anchor input[type="radio"],
+  .modal__body .segment-choice input[type="radio"] {
     position: static;
+    inset: auto;
     width: 18px;
     height: 18px;
     margin: 0 6px 0 0;
@@ -2243,19 +2294,35 @@ body {
   width: 64px;
 }
 
-/* AI assistant connections (Settings → AI assistants). Not restyled in detail yet (follow-up PR); only
-   readable on the dark sheet. */
-.ai-connectors__heading {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--label);
+/* Settings sheet: section headings (Brise reference view 22: 14px bold) with the hint text below. */
+.settings-section h3 {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
 }
 
+.settings-section p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* The language field is headed like the other settings section (reference: both are h3). */
+.settings-section .segment-choice__label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  color: #ffffff;
+}
+
+/* AI assistant connections (Settings → AI assistants; Brise reference views 24-27). */
 .ai-connectors__hint {
   margin: 0;
   color: #ffffff;
   font-size: 14px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ai-connectors__error {
@@ -2264,92 +2331,146 @@ body {
   font-size: 14px;
 }
 
-.settings-ai-connectors,
-.ai-connectors__copy {
-  align-self: flex-start;
-  padding-left: 0;
-}
-
+/* One connection = a tile (name, usage), the two secondary actions side by side and the danger link below. */
 .ai-connectors__list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 22px;
 }
 
 .ai-connectors__item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #ffffff20;
+  gap: 8px;
   color: #ffffff;
 }
 
 .ai-connectors__item-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  padding: 13px;
+  border-radius: 15px;
+  background: var(--tile);
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .ai-connectors__item-text span {
-  color: var(--label);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .ai-connectors__item-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 10px;
 }
 
-.ai-connectors__item-actions .text-button {
-  padding-left: 0;
+.ai-connectors__item-actions button,
+.modal__body .ai-connectors__remove {
+  min-height: 44px;
+  padding: 12px 10px;
+  font: inherit;
   font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.ai-connectors__scope {
+.ai-connectors__item-actions button {
+  flex: 1 1 0;
+  min-width: 0;
   border: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  border-radius: 14px;
+  background: var(--tile);
   color: #ffffff;
 }
 
-.ai-connectors__scope legend {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--label);
-  padding: 0;
-  margin-bottom: 4px;
+.ai-connectors__item-actions button:disabled {
+  opacity: 0.5;
 }
 
-.ai-connectors__option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
-}
-
-/* The generic sheet field styling skips radios and checkboxes. */
-.modal__body .ai-connectors__option input {
-  padding: 0;
+/* Text-only danger action; the confirm text can be long, so it wraps instead of being cut. */
+.modal__body .ai-connectors__remove {
+  align-self: flex-start;
+  padding: 6px 0;
   border: none;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--aqua);
+  background: transparent;
+  color: var(--danger);
+  text-align: left;
 }
 
+.modal__body .ai-connectors__remove:disabled {
+  opacity: 0.5;
+}
+
+/* "Only these lists": every list is a tile that toggles with a check / circle mark; the checkbox itself stays in the
+   DOM (visually hidden) for the keyboard and screen readers. The sheet's single scroll area scrolls the tiles. */
 .ai-connectors__lists {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* The sheet's single scroll area scrolls this list too. */
-  padding-left: 28px;
+}
+
+.ai-connectors__list-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 15px;
+  background: var(--tile);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-connectors__list-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-connectors__list-mark {
+  flex: none;
+  font-size: 15px;
+}
+
+.ai-connectors__list-option:has(input:focus-visible) {
+  outline: 2px solid var(--aqua);
+}
+
+/* Transparent checkbox covering the whole tile: taps land on the input itself. */
+.modal__body .ai-connectors__list-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@supports not selector(:has(*)) {
+  /* The visible checkbox shows the state; the mark would repeat it. */
+  .ai-connectors__list-mark {
+    display: none;
+  }
+
+  .modal__body .ai-connectors__list-option input {
+    position: static;
+    inset: auto;
+    width: 18px;
+    height: 18px;
+    margin: 0 6px 0 0;
+    opacity: 1;
+    accent-color: var(--aqua);
+  }
 }
 
 /* ── Wide layouts (Brise §5) ──
@@ -2398,8 +2519,7 @@ body {
   left: var(--lists-column-width);
 }
 
-.app--lists-column .app-toast-stack,
-.app--lists-column .undo-toast-stack,
+.app--lists-column .toast-dock,
 .app--lists-column .sync-toast,
 .app--lists-column .pull-refresh-indicator {
   left: calc(50% + var(--lists-column-width) / 2);

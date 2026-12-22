@@ -458,3 +458,63 @@ registerKeyboardTests(
     await expect(dialog).toHaveCount(0);
   },
 );
+
+registerKeyboardTests(
+  "AI assistant form dialog",
+  (app) => seedItems(app, pageBehindItems),
+  async (app, kb, offsetTop) => {
+    const dialog = app.page.getByRole("dialog");
+    await app.openDrawer();
+    await app.drawer.getByRole("button", { name: "Settings" }).click();
+    await dialog.getByRole("button", { name: "Connect an AI assistant" }).click();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(dialog.getByRole("heading", { name: "Connect an AI assistant" })).toBeVisible();
+    // "Only these lists" shows every list as a tile: the longest the sheet gets.
+    await dialog.getByRole("radio", { name: "Only these lists:" }).check();
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).focus();
+    await checkForm(app, kb, offsetTop, {
+      name: "AI assistant form",
+      first: dialog.getByRole("textbox", { name: "Name", exact: true }),
+      submit: "Create URL",
+      minControls: 4,
+    });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    // Closing the AI sheet shows the settings again; close those too.
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+  },
+);
+
+// Pinch zoom shrinks the visual viewport too (scale > 1) but is no keyboard: the focused field must not be
+// scrolled around then (issue #431). Landscape: the focused quantity field sits below the fold of the sheet
+// once the keyboard shrinks it, so a real keyboard (scale 1) does scroll it back into view.
+test("the focused field is kept visible for a keyboard but not while pinch-zoomed", async ({ app }) => {
+  await app.page.setViewportSize({ width: 667, height: 375 });
+  await seedItems(app, [{ name: "Äpfel" }]);
+  const dialog = app.page.getByRole("dialog");
+  await app.longPress("Äpfel");
+  const quantity = dialog.getByLabel("Quantity");
+  await expect(quantity).toBeFocused();
+  await settle(app.page);
+
+  const scrolled = () =>
+    quantity.evaluate((el) => {
+      let total = 0;
+      for (let node = el.parentElement; node; node = node.parentElement) {
+        total += node.scrollTop;
+      }
+      return total;
+    });
+  expect(await scrolled()).toBe(0);
+
+  await openKeyboard(app.page, { height: 200, offsetTop: 0, scale: 1.5 });
+  await settle(app.page);
+  expect(await scrolled(), "pinch zoom does not scroll the sheet").toBe(0);
+
+  await closeKeyboard(app.page);
+  await settle(app.page);
+  await openKeyboard(app.page, { height: 200, offsetTop: 0 });
+  await settle(app.page);
+  expect(await scrolled(), "a keyboard scrolls the focused field into view").toBeGreaterThan(0);
+});
