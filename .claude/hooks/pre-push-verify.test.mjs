@@ -3,7 +3,7 @@
 // spaces, and with a PATH that has no /bin/bash and (mostly) no `node`.
 // `nix` is a stub that records its arguments and runs the command with the real Node.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -18,25 +18,33 @@ const which = (tool) => spawnSync("sh", ["-c", `command -v ${tool}`], { encoding
 const bash = which("bash");
 const sh = which("sh");
 const tools = ["bash", "cat", "dirname", "mktemp", "rm", "tail", "mkdir", "sleep", "timeout", "env"];
+const flockBin = which("flock");
 
-function setup(t, { withNix = false, withNode = false, withFlake = true, verify = "exit 0", classify = "" }) {
+// `playwright` is what `verify:changed --needs-playwright` answers; `withFlock` puts flock and date on the PATH.
+function setup(t, { withNix = false, withNode = false, withFlake = true, verify = "exit 0", classify = "", playwright = "no", withFlock = false }) {
   const root = mkdtempSync(path.join(tmpdir(), "golist hook test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const bin = path.join(root, "bin");
   const project = path.join(root, "my project");
   mkdirSync(bin);
   mkdirSync(path.join(project, ".claude"), { recursive: true });
+  mkdirSync(path.join(project, "scripts"), { recursive: true });
   cpSync(hooksDir, path.join(project, ".claude", "hooks"), { recursive: true });
   if (withFlake) writeFileSync(path.join(project, "flake.nix"), "{}\n");
-  for (const tool of tools) {
-    const found = which(tool);
+  // The real lock library, as the hook finds it in the project.
+  cpSync(path.join(hooksDir, "..", "..", "scripts", "playwright-lock.sh"), path.join(project, "scripts", "playwright-lock.sh"), { recursive: true });
+  for (const tool of withFlock ? [...tools, "flock", "date"] : tools) {
+    const found = tool === "flock" ? flockBin : which(tool);
     if (found) symlinkSync(found, path.join(bin, tool));
   }
   const log = path.join(root, "nix.log");
   if (withNode) {
     // The real Node, and an `npm` stub standing in for `npm run verify:changed`.
     symlinkSync(process.execPath, path.join(bin, "node"));
-    writeFileSync(path.join(bin, "npm"), `#!${bash}\necho "npm $*" >> "${log}"\n${verify}\n`);
+    writeFileSync(
+      path.join(bin, "npm"),
+      `#!${bash}\necho "npm $*" >> "${log}"\ncase "$*" in *--needs-playwright*) echo ${playwright}; exit 0;; esac\n${verify}\n`,
+    );
     chmodSync(path.join(bin, "npm"), 0o755);
   }
   if (withNix) {
@@ -46,6 +54,7 @@ function setup(t, { withNix = false, withNode = false, withFlake = true, verify 
 echo "$*" >> "${log}"
 [ "$1" = develop ] || exit 64
 shift 3 # develop <dir> -c
+case "$*" in *--needs-playwright*) echo ${playwright}; exit 0;; esac
 ${classify}
 if [ "$1" = node ]; then shift; [ -n "$STUB_CLASSIFIER_SILENT" ] && exit 0; exec "${process.execPath}" "$@"; fi
 ${verify}
@@ -62,6 +71,18 @@ function run(env, command, extraEnv = {}, hook = registered, description = "") {
     input: JSON.stringify({ tool_name: "Bash", tool_input: { command, description } }),
     encoding: "utf8",
     env: { PATH: env.bin, CLAUDE_PROJECT_DIR: env.project, ...extraEnv },
+  });
+}
+
+// Like run(), without blocking the event loop (a helper process is running meanwhile).
+function runAsync(env, command, extraEnv = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(sh, ["-c", registered.command], { env: { PATH: env.bin, CLAUDE_PROJECT_DIR: env.project, ...extraEnv } });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.stdout.resume();
+    child.on("close", (status) => resolve({ status, stderr }));
+    child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command, description: "" } }));
   });
 }
 
@@ -169,9 +190,10 @@ test("without node, a push is classified and verified through nix develop; passi
   const result = run(env, "git push -u origin b");
   assert.equal(result.status, 0, result.stderr);
   const calls = nixCalls(env);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.match(calls[0], new RegExp(`^develop ${env.project} -c node .*is-git-push\\.mjs$`));
-  assert.match(calls[1], new RegExp(`^develop ${env.project} -c npm run --silent verify:changed$`));
+  assert.match(calls[1], new RegExp(`^develop ${env.project} -c npm run --silent verify:changed -- --needs-playwright$`));
+  assert.match(calls[2], new RegExp(`^develop ${env.project} -c npm run --silent verify:changed$`));
 });
 
 test("without node, a failing verify blocks the push", (t) => {
@@ -238,4 +260,137 @@ test("classification and verification share one budget", (t) => {
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, /verify:changed. did not finish/);
   assert.ok(Date.now() - started < 4800, `took ${Date.now() - started} ms`);
+});
+
+// --- Playwright lock (scripts/playwright-lock.sh) -----------------------------------------------
+
+// Holds the lock file the way another agent's Playwright run does, until the returned child is killed.
+async function holdLock(t, lockPath, seconds = 60) {
+  // Own process group: killing the group ends `sleep` too, which is what really holds the descriptor.
+  const holder = spawn(flockBin, [lockPath, "sleep", String(seconds)], { stdio: "ignore", detached: true });
+  holder.release = () => {
+    try {
+      process.kill(-holder.pid);
+    } catch {}
+  };
+  t.after(holder.release);
+  for (let i = 0; i < 100; i++) {
+    if (spawnSync(flockBin, ["-n", lockPath, "true"]).status !== 0) return holder; // busy = held
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("the helper process never took the lock");
+}
+const lockTest = flockBin ? test : test.skip;
+const lockFile = (env) => path.join(path.dirname(env.bin), "pw.lock");
+const lockEnv = (env, extra = {}) => ({ GOLIST_PLAYWRIGHT_LOCK: lockFile(env), ...extra });
+const isLocked = (env) => spawnSync(flockBin, ["-n", lockFile(env), "true"]).status !== 0;
+
+lockTest("a push whose verify needs Playwright runs it with the lock held, even through nix", (t) => {
+  for (const withNode of [true, false]) {
+    // verify:changed -> test:e2e must see the inherited lock (GOLIST_PLAYWRIGHT_LOCK_HELD_BY) and not wait for it again.
+    const env = setup(t, { withFlock: true, withNode, withNix: !withNode, playwright: "yes", verify: 'echo "held-by=${GOLIST_PLAYWRIGHT_LOCK_HELD_BY:-none}" >> "$LOG"' });
+    const result = run(env, "git push", lockEnv(env, { LOG: env.log }));
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(readFileSync(env.log, "utf8"), /held-by=\d+/, "verify:changed gets GOLIST_PLAYWRIGHT_LOCK_HELD_BY");
+    assert.equal(isLocked(env), false, "the lock is released when the hook ends");
+  }
+});
+
+lockTest("the lock is really held while verify:changed runs", (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes" });
+  writeFileSync(
+    path.join(env.bin, "npm"),
+    `#!${bash}\ncase "$*" in *--needs-playwright*) echo yes; exit 0;; esac\n${flockBin} -n "${lockFile(env)}" true && echo FREE >> "${env.log}" || echo BUSY >> "${env.log}"\n`,
+  );
+  chmodSync(path.join(env.bin, "npm"), 0o755);
+  assert.equal(run(env, "git push", lockEnv(env)).status, 0);
+  assert.equal(readFileSync(env.log, "utf8").trim(), "BUSY");
+});
+
+lockTest("the lock does not outlive the hook through a leaked child process", (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes" });
+  writeFileSync(
+    path.join(env.bin, "npm"),
+    `#!${bash}\ncase "$*" in *--needs-playwright*) echo yes; exit 0;; esac\nsleep 20 >/dev/null 2>&1 &\nexit 0\n`,
+  );
+  chmodSync(path.join(env.bin, "npm"), 0o755);
+  assert.equal(run(env, "git push", lockEnv(env)).status, 0);
+  assert.equal(isLocked(env), false, "a leaked dev server must not keep the machine-wide lock");
+});
+
+lockTest("a held lock: the hook prints that it waits, then runs verify once the lock is free", async (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes" });
+  const holder = await holdLock(t, lockFile(env));
+  setTimeout(holder.release, 1500);
+  const result = await runAsync(env, "git push", lockEnv(env));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /waiting for the Playwright lock held by/);
+  assert.match(result.stderr, /acquired the Playwright lock after waiting [12]s/);
+  assert.match(readFileSync(env.log, "utf8"), /npm run --silent verify:changed$/m);
+});
+
+lockTest("waiting for the lock does not use up the verify budget", async (t) => {
+  // Waits ~2 s for the lock with a 3 s verify budget; verify itself takes 2 s. If the wait counted, verify would time out.
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes", verify: "sleep 2" });
+  const holder = await holdLock(t, lockFile(env));
+  setTimeout(holder.release, 2000);
+  const result = await runAsync(env, "git push", lockEnv(env, { PRE_PUSH_VERIFY_TIMEOUT: "3" }));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+lockTest("a lock that stays held beyond its own cap BLOCKS the push and verify never runs", async (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes" });
+  await holdLock(t, lockFile(env));
+  const started = Date.now();
+  const result = await runAsync(env, "git push", lockEnv(env, { PRE_PUSH_LOCK_TIMEOUT: "2" }));
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /Push blocked: the Playwright lock was not free within 2s/);
+  assert.match(result.stderr, /gave up after 2s/);
+  assert.ok(Date.now() - started < 10_000, `took ${Date.now() - started} ms`);
+  assert.doesNotMatch(readFileSync(env.log, "utf8"), /verify:changed$/m, "verify must not run without the lock");
+});
+
+lockTest("no Playwright needed: no lock is taken, a held lock does not matter", async (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "no" });
+  await holdLock(t, lockFile(env));
+  const result = await runAsync(env, "git push", lockEnv(env, { PRE_PUSH_LOCK_TIMEOUT: "1" }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Playwright lock/);
+});
+
+lockTest("CI=true: no lock even when verify needs Playwright", async (t) => {
+  const env = setup(t, { withFlock: true, withNode: true, playwright: "yes" });
+  await holdLock(t, lockFile(env));
+  const result = await runAsync(env, "git push", lockEnv(env, { CI: "true", PRE_PUSH_LOCK_TIMEOUT: "1" }));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("without flock the push is verified without a lock (and says so)", (t) => {
+  const env = setup(t, { withFlock: false, withNode: true, playwright: "yes" });
+  const result = run(env, "git push", lockEnv(env));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(env.log, "utf8"), /verify:changed$/m);
+  // On exit 0 Claude Code shows no stderr, so read the notice from a push that is blocked for another reason.
+  const failing = setup(t, { withFlock: false, withNode: true, playwright: "yes", verify: "exit 1" });
+  const blocked = run(failing, "git push", lockEnv(failing));
+  assert.equal(blocked.status, 2);
+  assert.match(blocked.stderr, /flock not found; running without the machine-wide Playwright lock/);
+});
+
+test("a failing `--needs-playwright` query is treated as 'needs Playwright' (takes the lock instead of skipping it)", async (t) => {
+  if (!flockBin) return t.skip("no flock");
+  const env = setup(t, { withFlock: true, withNode: true });
+  writeFileSync(path.join(env.bin, "npm"), `#!${bash}\ncase "$*" in *--needs-playwright*) exit 3;; esac\necho "npm $*" >> "${env.log}"\n`);
+  chmodSync(path.join(env.bin, "npm"), 0o755);
+  await holdLock(t, lockFile(env));
+  const result = await runAsync(env, "git push", lockEnv(env, { PRE_PUSH_LOCK_TIMEOUT: "1" }));
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /Playwright lock was not free/);
+});
+
+test("the registered hook timeout leaves room for the lock wait cap plus the verify budget", () => {
+  const source = readFileSync(path.join(hooksDir, "pre-push-verify.sh"), "utf8");
+  const defaults = [...source.matchAll(/PRE_PUSH_(?:VERIFY|LOCK)_TIMEOUT:-(\d+)/g)].map((match) => Number(match[1]));
+  assert.equal(defaults.length, 2);
+  assert.ok(registered.timeout >= defaults[0] + defaults[1] + 120, `${registered.timeout} s is too small for ${defaults}`);
 });

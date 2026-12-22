@@ -23,6 +23,7 @@
       "Bash(npm run build:backend)",
       "Bash(node --test .claude/hooks/is-git-push.test.mjs)",
       "Bash(node --test .claude/hooks/pre-push-verify.test.mjs)",
+      "Bash(node --test scripts/playwright-lock.test.mjs)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -52,7 +53,7 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-push-verify.sh\"",
-            "timeout": 1800
+            "timeout": 3300
           }
         ]
       }

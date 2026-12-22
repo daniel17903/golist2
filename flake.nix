@@ -16,6 +16,9 @@
             pkgs.nodejs_24
             # scripts/local-postgres.sh, repository tests and E2E_BACKEND=postgres.
             pkgs.postgresql
+          ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+            # flock(1) for scripts/with-playwright-lock.sh (machine-wide lock for local Playwright runs).
+            pkgs.util-linux
           ];
 
           # - A stable parent directory for the clusters of scripts/local-postgres.sh (it

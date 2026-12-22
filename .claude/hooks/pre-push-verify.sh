@@ -33,10 +33,13 @@ fi
 
 project_dir="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 
-# One time budget for everything below (classification AND verification). Claude
-# Code lets the command run when a hook times out (registered timeout: 1800 s), so
-# stay below that and block (exit 2) when the budget runs out.
+# One time budget for everything below (classification AND verification; waiting for
+# the Playwright lock below is NOT part of it). Claude Code lets the command run when
+# a hook times out (registered timeout in .claude/settings.json: 3300 s = lock wait cap
+# 1500 s + this budget 1500 s + slack), so every wait has its own cap and block (exit 2)
+# when it runs out.
 limit="${PRE_PUSH_VERIFY_TIMEOUT:-1500}"
+lock_limit="${PRE_PUSH_LOCK_TIMEOUT:-1500}"
 deadline=$((SECONDS + limit))
 limiter=()
 if command -v timeout >/dev/null 2>&1; then
@@ -125,8 +128,37 @@ if [ ${#in_env[@]} -eq 0 ] && [ -z "${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-}" ]; then
   fi
 fi
 
+# Local Playwright runs are serialized machine-wide (scripts/playwright-lock.sh), because
+# parallel suites from several agents drive the load up and time out. Only when
+# verify:changed would run Playwright; lint/typecheck/unit tests need no lock. The lock is
+# taken HERE, before the verify budget starts: waiting does not use it up (the deadline is
+# pushed back by the time waited) and verify:changed -> test:e2e inherits the lock through
+# GOLIST_PLAYWRIGHT_LOCK_HELD_BY instead of waiting for it a second time. The wait has its
+# own cap; after it the push is BLOCKED (never let through).
+lock_file="$project_dir/scripts/playwright-lock.sh"
+if [ -f "$lock_file" ]; then
+  needs_playwright="$(cd "$project_dir" && run_limited ${in_env[@]+"${in_env[@]}"} npm run --silent verify:changed -- --needs-playwright 2>/dev/null)"
+  status=$?
+  if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+    block_timeout "deciding whether Playwright is needed (\`verify:changed --needs-playwright\`)"
+  fi
+  # Anything but a clear "no" (including a failed query) takes the lock: the cost is waiting.
+  if [ "$status" -ne 0 ] || [ "$needs_playwright" != "no" ]; then
+    # shellcheck source=scripts/playwright-lock.sh
+    . "$lock_file"
+    playwright_lock_acquire "$lock_limit" "pre-push verify of $project_dir"
+    status=$?
+    if [ "$status" -ne 0 ]; then
+      echo "Push blocked: the Playwright lock was not free within ${lock_limit}s (another local Playwright run is still going); the push was not verified. Wait for it, or run \`npm run verify:changed\` yourself once it is done, then push again." >&2
+      exit 2
+    fi
+    deadline=$((deadline + PLAYWRIGHT_LOCK_WAITED))
+  fi
+fi
+
 log_file="$(mktemp -t golist-verify.XXXXXX)"
-(cd "$project_dir" && run_limited ${in_env[@]+"${in_env[@]}"} npm run --silent verify:changed) >"$log_file" 2>&1
+# fd 9 (the lock) stays closed for the child: the lock ends with this hook, not with a leaked dev server.
+(cd "$project_dir" && run_limited ${in_env[@]+"${in_env[@]}"} npm run --silent verify:changed) 9>&- >"$log_file" 2>&1
 status=$?
 if [ "$status" -eq 0 ]; then
   rm -f "$log_file"
