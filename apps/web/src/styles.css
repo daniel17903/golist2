@@ -2165,8 +2165,20 @@ body:has(.modal-backdrop) .toast-dock {
   color: var(--label);
 }
 
-.modal__body .recurrence-input__anchor input[type="radio"],
+/* The radios of a segment choice cover their whole segment (transparent), so a click or tap lands on the input. */
 .modal__body .segment-choice input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.modal__body .recurrence-input__anchor input[type="radio"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2188,6 +2200,7 @@ body:has(.modal-backdrop) .toast-dock {
   .modal__body .recurrence-input__anchor input[type="radio"],
   .modal__body .segment-choice input[type="radio"] {
     position: static;
+    inset: auto;
     width: 18px;
     height: 18px;
     margin: 0 6px 0 0;
@@ -2349,25 +2362,26 @@ body:has(.modal-backdrop) .toast-dock {
   outline: 2px solid var(--aqua);
 }
 
+/* Transparent checkbox covering the whole tile: taps land on the input itself. */
 .modal__body .ai-connectors__list-option input {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
   border: 0;
   opacity: 0;
+  cursor: pointer;
 }
 
 @supports not selector(:has(*)) {
   .modal__body .ai-connectors__list-option input {
     position: static;
+    inset: auto;
     width: 18px;
     height: 18px;
     margin: 0 6px 0 0;
-    clip: auto;
     opacity: 1;
     accent-color: var(--aqua);
   }

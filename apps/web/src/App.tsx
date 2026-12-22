@@ -555,7 +555,9 @@ const App = () => {
         </Suspense>
       )}
 
-      {isSettingsModalOpen && (
+      {/* The AI assistants sheet opens on top of the settings (which stay on the popup stack for the back gesture);
+          showing both would let the settings sheet peek out above a shorter AI sheet. */}
+      {isSettingsModalOpen && !isAiConnectorsOpen && (
         <Suspense fallback={null}>
           <SettingsModal
             isOpen

@@ -169,6 +169,32 @@ test.describe("joining failures", () => {
     await expect(app.listTitle).toHaveText("Shopping list");
   });
 
+  // Issue #427: a note must never sit on top of a sheet's buttons, whatever the screen size.
+  test("the failure note does not cover the controls of the open join dialog", async ({ app }) => {
+    await app.waitForRealtimeSync();
+    for (const [width, height] of [[320, 568], [390, 844], [430, 932], [844, 390]]) {
+      await app.page.setViewportSize({ width, height });
+      await app.joinList("0b6f2c1e-4b8a-4f3e-9c2d-7a1b2c3d4e5f");
+      const note = app.page.getByRole("status").filter({ hasText: /Shared list could not be loaded/ });
+      await expect(note).toBeVisible();
+      const covered = await app.page.getByRole("dialog").evaluate((dialog) =>
+        Array.from(dialog.querySelectorAll<HTMLElement>("input, textarea, select, button"))
+          .filter((control) => !control.closest("[aria-hidden=true]") && control.getBoundingClientRect().width >= 8)
+          .filter((control) => {
+            control.scrollIntoView({ block: "nearest" });
+            const box = control.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            // The note lives outside the dialog: a hit target outside means it covers the control.
+            return !hit || !dialog.contains(hit);
+          })
+          .map((control) => control.textContent?.trim() || control.getAttribute("aria-label") || control.tagName),
+      );
+      expect(covered, `${width}x${height}: controls hidden behind the note`).toEqual([]);
+      await app.page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(note).toHaveCount(0, { timeout: 8000 });
+    }
+  });
+
   test("an unknown share token in the URL tells the user it failed and keeps the app usable", async ({ app }) => {
     await app.page.goto("/?shareToken=0b6f2c1e-4b8a-4f3e-9c2d-7a1b2c3d4e5f");
     await expect(app.page.getByText(/Shared list could not be loaded/)).toBeVisible();
