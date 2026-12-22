@@ -255,7 +255,13 @@ export class GoListApp {
     return this.page.locator("aside.drawer");
   }
 
+  // On desktop (>= 1024px) the lists are a permanent column: nothing to open.
   async openDrawer() {
+    const permanentColumn = this.page.locator(".drawer--permanent");
+    if ((await permanentColumn.count()) > 0) {
+      await expect(permanentColumn).toBeVisible();
+      return;
+    }
     await this.page.getByRole("button", { name: "Open list menu" }).click();
     await expect(this.page.locator(".drawer.drawer--open")).toBeVisible();
   }
