@@ -42,7 +42,7 @@
   colours are CSS variables on `:root` (`--paper`, `--tile`, `--bar`, `--pop`, `--fab-ink`, `--sheet`, `--field`, `--active`,
   `--overlay`, `--note`, `--track`, `--label`, `--legal`, `--aqua`, `--yellow`, `--green`, `--danger`, `--late`, `--close`);
   use the tokens instead of hex values. Main view (header with rainbow arcs, tile grid, bottom bar with FAB cut-out,
-  notes, "All done!" state) is Brise; the add/edit/todo/stats/create/join/invite/language dialogs are Brise sheets (`Modal.tsx`), drawer, settings, AI assistants and legal texts migrate in follow-up PRs. Item text rule: name 15px
+  notes, "All done!" state) and the lists drawer are Brise; the add/edit/todo/stats/create/join/invite/language dialogs are Brise sheets (`Modal.tsx`); settings, AI assistants and legal texts migrate in follow-up PRs. Item text rule: name 15px
   (max. 2 lines), quantity 13px (1 line), icon 56px up to a 420px viewport and 64px above, tiles grow with their text.
 - **localStorage keys**: `golist.deviceId`, `golist.selectedListId`, `golist.listLastUsedAt` (when this device last
   opened each list; orders the lists drawer, never synced), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
@@ -107,6 +107,14 @@
   rename (max 3 stacked, 5s timeout).
 - **Pull-to-refresh** forces a WebSocket reconnect; the pull distance is written straight to the DOM to avoid per-frame re-renders.
 - **Item grid animations**: `apps/web/src/hooks/useGridLayoutAnimation.ts` (FLIP via the Web Animations API) glides cards into new slots and pops in new cards; skipped on first render, on list switches and with reduced motion. A checked-off card leaves the grid as soon as its exit animation ends, without waiting for the IndexedDB write.
+- **Lists drawer / permanent column**: `ListsDrawer` is an overlay (popup `drawer`, 85% wide, max 380px) up to 1023px.
+  From **1024px** (`hooks/useListsColumn.ts`, same breakpoint as `.app--lists-column` in `styles.css`) the same component
+  renders as a permanent 282px column (`permanent` prop, `aside.drawer--permanent`): plain layout, **not a popup**
+  (never in `usePopupStack`, no backdrop, no swipe zone, no close button, the bar has no menu button, the page gets
+  `padding-left: --lists-column-width`); an overlay drawer that is open while the window grows past 1024px is closed
+  (`App.tsx`). The column is always visible, so it follows `items` and refreshes its "Updated ..." labels every minute and
+  orders by a recency snapshot (taken when it appears and when the set of lists changes, so picking a list does not reshuffle it). Tablet margins (24px list, 30px header, 34px bar, 740px todo rows) apply from 700x600px up
+  (a phone in landscape stays at the phone margins). The E2E `openDrawer()` helper is a no-op next to the column.
 - **Drawer swipe**: like pull-to-refresh, drag frames write the drawer transform and backdrop opacity straight to the DOM. The drawer only subscribes to `items` (for its "last updated" labels) while it is shown.
 - **Back-gesture trap**: a history sentinel keeps the Android/Firefox back gesture inside the PWA and closes the topmost popup instead. Do not touch `apps/web/src/hooks/useBackGestureTrap.ts` without reading its comments — the behavior encodes hard-won Firefox/Fenix quirks.
 - **Popup layering**: all overlays register in `apps/web/src/hooks/usePopupStack.ts`; the stack order is the open order and drives both "is any popup open" checks and back-gesture close order. New modals must open/close through the popup stack.

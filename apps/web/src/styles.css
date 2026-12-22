@@ -1,8 +1,8 @@
 :root {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
-  /* The drawer and the legal texts are still light (they move to Brise in a
-     follow-up PR), so the base text colour stays dark; the main view and the
-     dialog sheets set their own white text. */
+  /* Settings, AI assistants and the legal texts are still light sheets (they move
+     to Brise in a follow-up PR), so the base text colour stays dark; the main
+     view, the lists drawer and the dialog sheets set their own white text. */
   color: #0b1f2a;
   --keyboard-inset: 0px;
   --keyboard-offset-top: 0px;
@@ -284,14 +284,6 @@ body {
 }
 
 
-.bottom-icon svg,
-.drawer__item-icon svg,
-.drawer__delete svg,
-.drawer__settings svg {
-  width: 22px;
-  height: 22px;
-}
-
 .bottom-icon svg {
   width: 24px;
   height: 24px;
@@ -357,7 +349,8 @@ body {
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.25px;
-  line-height: 1.2;
+  /* 1.35 like the reference's headings (they inherit the page's line height). */
+  line-height: 1.35;
   /* Colour is inherited from the page, so it stays readable on both the current
      light background and the dark Brise shell. */
 }
@@ -916,6 +909,10 @@ body {
   }
 }
 
+/* ── Lists drawer (Brise, docs/design/brise/brise-reference.md §4) ──
+   Overlay on phones and tablets, permanent column from 1024px (.drawer--permanent,
+   plain layout and not a popup). */
+
 .drawer-edge-swipe-zone {
   position: fixed;
   inset: 0 auto 0 0;
@@ -947,7 +944,8 @@ body {
 .drawer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
   opacity: 0;
   transition: opacity 0.26s ease;
 }
@@ -965,12 +963,19 @@ body {
   top: 0;
   bottom: 0;
   left: 0;
-  width: min(320px, 80vw);
-  background: #f4eef5;
+  /* 85% of the viewport; capped so a tablet's overlay does not cover the page. */
+  width: min(85%, 380px);
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  background: var(--sheet);
+  color: #ffffff;
+  border-radius: 0 23px 23px 0;
   transform: translateX(-100%);
   transition: transform 0.26s ease-in;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.35;
   touch-action: none;
 }
 
@@ -983,144 +988,274 @@ body {
   transition: none;
 }
 
-.drawer__header {
-  background: #005382;
-  color: #ffffff;
-  padding: 24px 120px 24px 18px;
-  font-size: 22px;
-  font-weight: 500;
-  min-height: 180px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  background-image: url("/icons/icon_foreground.png");
-  background-repeat: no-repeat;
-  background-position: right bottom;
-  background-size: auto 95%;
+/* Desktop: the same content as a permanent column left of the page. */
+.drawer--permanent {
+  position: fixed;
+  width: var(--lists-column-width);
+  border-radius: 0;
+  transform: none;
+  transition: none;
+  z-index: 8;
+  touch-action: auto;
 }
 
-.drawer__section {
-  padding: 18px;
-  flex: 1;
-  overflow-y: auto;
+.drawer__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
 }
 
 .drawer__title {
-  margin: 0 0 12px;
-  color: #c26a6a;
-  font-weight: 500;
-  font-size: 16px;
+  margin: 2px 0 14px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawer__close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -3px 0 5px 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--close);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Line icons of the drawer (list types, trash, plus, close). */
+.drawer svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.drawer__close svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+
+.drawer__section {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6b8fae transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .drawer__list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
+/* List entry: a --tile box with type icon, name + "Updated ..." and the trash.
+   The active list is --active with a coral inner edge on the left. */
 .drawer__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  padding: 13px;
+  background: var(--tile);
+  border-radius: 15px;
+}
+
+.drawer__item--active {
+  background: var(--active);
+  box-shadow: inset 4px 0 var(--pop);
 }
 
 .drawer__item-button {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: transparent;
+  gap: 10px;
+  padding: 0;
   border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
-  font-size: 16px;
-  color: #333333;
-  padding: 4px 0;
-  min-width: 0;
-}
-
-.drawer__item-button--active {
-  font-weight: 600;
 }
 
 .drawer__item-icon {
-  width: 24px;
-  height: 24px;
-  color: #898989;
+  width: 20px;
+  height: 20px;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.drawer__item-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.drawer__item-copy {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Names wrap (two lines) instead of ending in an ellipsis after one: the room
+   next to the type icon and the trash is narrower than before the redesign. */
 .drawer__item-label {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.drawer__item-button--active .drawer__item-label {
+  font-weight: 700;
+}
+
+.drawer__item-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .drawer__delete {
+  flex: none;
   width: 32px;
   height: 32px;
+  margin-right: -6px;
+  padding: 0;
   border: none;
   background: transparent;
-  color: #898989;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.drawer__delete svg {
+  width: 20px;
+  height: 20px;
+}
+
+.drawer__delete:disabled {
+  opacity: 0.45;
+}
+
+.drawer__delete--confirm {
+  color: var(--danger);
+}
+
+/* --danger on the active row's --active is only 2.87:1: a --sheet chip lifts the
+   armed trash to 4.8:1 without changing the other rows. */
+.drawer__item--active .drawer__delete--confirm {
+  background: var(--sheet);
+  border-radius: 10px;
+}
+
+.drawer__delete-hint {
+  margin: 14px 0;
+  color: var(--danger);
+  line-height: 1.55;
+}
+
+.drawer__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .drawer__new {
+  min-height: 44px;
+  padding: 12px 10px;
   border: none;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 16px;
-  color: #333333;
-  padding: 6px 0;
-}
-
-.drawer__settings {
-  border: none;
-  background: rgba(50, 121, 85, 0.81);
-  color: #ffffff;
-  padding: 14px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 16px;
-}
-
-.drawer__settings .drawer__item-icon {
-  color: #ffffff;
-}
-
-.drawer__legal-actions {
-  display: flex;
-  flex-direction: row;
-  gap: 2px;
-  padding: 4px 10px;
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  background: #f4eef5;
-}
-
-.drawer__legal-button {
-  flex: 1;
-  border: none;
-  background: transparent;
-  color: rgba(11, 61, 92, 0.66);
-  padding: 3px 4px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 500;
+  gap: 6px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
 }
 
-.drawer__legal-button .drawer__item-icon {
-  width: 13px;
-  height: 13px;
+.drawer__new svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 2.4;
+}
+
+.drawer__new--primary {
+  background: var(--pop);
+  color: var(--fab-ink);
+}
+
+.drawer__new--secondary {
+  background: var(--tile);
+  color: #ffffff;
+}
+
+.drawer__settings {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 4px;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: inherit;
+  text-align: left;
+}
+
+.drawer__settings-chevron {
+  font-weight: 700;
+}
+
+/* "Imprint" and "Privacy policy" side by side, 50% each, below a hairline. */
+.drawer__legal-actions {
+  flex: none;
+  display: flex;
+  padding-top: 4px;
+  border-top: 1px solid #ffffff20;
+}
+
+.drawer__legal-button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--legal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
 }
 
 .legal-modal__body {
@@ -1625,70 +1760,9 @@ body:has(.modal-backdrop) .toast-dock {
   min-width: 24px;
 }
 
-.drawer__header {
-  min-height: 140px;
-}
-
-.drawer__item {
-  align-items: flex-start;
-}
-
-.drawer__item-button {
-  align-items: flex-start;
-  padding-right: 6px;
-}
-
-.drawer__item-copy {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.drawer__item-label {
-  white-space: nowrap;
-}
-
-.drawer__item-meta {
-  font-size: 12px;
-  color: #67616b;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.3;
-}
-
-.drawer__delete {
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.05);
-  margin-top: 2px;
-}
-
-.drawer__delete:disabled {
-  opacity: 0.45;
-}
-
-.drawer__delete--confirm {
-  width: auto;
-  min-width: 40px;
-  padding: 0 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: #a61f2d;
-}
-
-.drawer__delete-hint {
-  margin: -4px 0 0;
-  font-size: 12px;
-  color: #7a667f;
-}
-
 @media (max-width: 420px) {
   .title-edit {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .drawer {
-    width: min(336px, 88vw);
   }
 }
 
@@ -1747,6 +1821,7 @@ body:has(.modal-backdrop) .toast-dock {
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.25px;
+  line-height: 1.35;
   color: #fff;
 }
 
@@ -2385,4 +2460,57 @@ body:has(.modal-backdrop) .toast-dock {
     opacity: 1;
     accent-color: var(--aqua);
   }
+}
+
+/* ── Wide layouts (Brise §5) ──
+   Tablet (iPad ~820px, portrait): wider margins, 740px todo rows. A phone in
+   landscape (844x390) is just as wide but short, so it keeps the phone margins;
+   the grid itself already fills the width with auto-fill columns above 420px.
+   From 1024px the lists drawer becomes a permanent column (App adds
+   .app--lists-column from the same breakpoint, see hooks/useListsColumn.ts). */
+.app {
+  --lists-column-width: 0px;
+}
+
+@media (min-width: 700px) and (min-height: 600px), (min-width: 1024px) {
+  .app__header {
+    padding-left: 30px;
+  }
+
+  .app__header--editing {
+    padding-left: 30px;
+  }
+
+  .list-grid,
+  .todo-list {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .bottom-bar {
+    padding-left: 34px;
+    padding-right: 34px;
+  }
+
+  .todo-item {
+    max-width: 740px;
+  }
+}
+
+.app--lists-column {
+  --lists-column-width: 282px;
+  padding-left: var(--lists-column-width);
+}
+
+/* The bar, the toasts and the pull indicator are fixed to the viewport: they
+   centre on the page next to the column, not on the whole window. */
+.app--lists-column .bottom-bar {
+  left: var(--lists-column-width);
+}
+
+.app--lists-column .app-toast-stack,
+.app--lists-column .undo-toast-stack,
+.app--lists-column .sync-toast,
+.app--lists-column .pull-refresh-indicator {
+  left: calc(50% + var(--lists-column-width) / 2);
 }
