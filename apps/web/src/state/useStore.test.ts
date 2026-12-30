@@ -538,7 +538,7 @@ describe("useStore", () => {
     expect(state.items).toHaveLength(1);
     expect(state.items[0]?.id).toBe("00000000-0000-0000-0000-000000000002");
     expect(state.items[0]?.name).toBe("Milk");
-    expect(state.items[0]?.category).toBe("milkCheese");
+    expect(state.items[0]?.category).toBe("beverages");
     expect(state.items[0]?.deleted).toBe(false);
     expect(typeof state.items[0]?.createdAt).toBe("number");
     expect(typeof state.items[0]?.updatedAt).toBe("number");
