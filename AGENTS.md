@@ -59,7 +59,8 @@
   notes, "All done!" state) and the lists drawer are Brise; the add/edit/todo/stats/create/join/invite/language dialogs, settings, AI assistants and legal texts are Brise sheets (`Modal.tsx`; segment choices — language, AI access — use `SegmentChoice.tsx`, native radios inside a visually transparent hit area). Toasts live in one `.toast-dock` (110px above the bottom, app notes above undo notes); while a sheet is open the dock moves to the top of the screen so it never covers the sheet's buttons. Item text rule: name 15px
   (max. 2 lines), quantity 13px (1 line), icon 56px up to a 420px viewport and 64px above, tiles grow with their text.
 - **localStorage keys**: `golist.deviceId`, `golist.selectedListId`, `golist.listLastUsedAt` (when this device last
-  opened each list; orders the lists drawer, never synced), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
+  opened each list; orders the lists drawer, never synced), `golist.installOfferShownAt` (last time the install sheet was
+  shown), plus the i18n keys defined in `apps/web/src/i18n/config.ts`.
 
 ## Quickstart
 - Requires Node `>= 24.22.1` (see `engines` in the root `package.json`): the first Node 24 release with the fix for
@@ -111,6 +112,9 @@
   separate storage. So a `?shareToken=` link opened in an iOS browser tab (`apps/web/src/domain/iosBrowserTab.ts`)
   is not joined automatically; `InviteLandingModal` offers to copy the invite for the home-screen app (whose Join
   dialog has a one-tap "Paste from clipboard" button) or to use the list in the browser.
+- **Install offer**: in a mobile browser (not the installed app) `InstallModal` offers to install GoList, at most once a
+  week and only while no other popup is open (`hooks/useInstallOffer.ts`, `domain/installOffer.ts`). Chromium browsers on
+  Android get an install button (`beforeinstallprompt`); iOS and Firefox have no install API, so they get the manual steps.
 - **AI assistant connections (MCP)**: Settings → AI assistants creates a connector URL (`/v1/mcp/{key}`; the key is
   the only credential and is shown once). Each connector has its own device id and reaches all of the owner device's
   lists or the picked ones — only lists the owner's app still shows, which the app reports via `PUT /v1/device/lists`
@@ -240,6 +244,7 @@
   devices, slow network), `ui.spec.ts` (i18n, language suggestion, stats, legal, back gesture,
   join errors), `ios-invite.spec.ts` (iOS invite screen, join-dialog paste button), `todos.spec.ts`
   (todo lists: details, completion + undo, recurrence, stats, type switch, multi-device sync).
+  `install.spec.ts` (install sheet per browser, weekly repeat; the install event is simulated).
   `dialog-viewport.spec.ts` (every dialog's sheet lies inside the viewport at all viewports, #405).
 - Design regression specs (stay valid through redesigns; they use roles, computed styles and bounding boxes only,
   never pixels or colours): `layout-regression.spec.ts` (no horizontal overflow, item name 15px / 2 lines, quantity
