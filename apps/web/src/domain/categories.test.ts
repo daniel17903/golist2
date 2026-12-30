@@ -112,3 +112,15 @@ describe("categories helpers", () => {
     expect(getListItemIcon()).toBe("/icons/default.svg");
   });
 });
+
+describe("drinks", () => {
+  it.each([
+    ["de", ["Milch", "Hafermilch", "Apfelsaft", "Eistee", "Kakao", "Trinkjoghurt", "Champagner"]],
+    ["en", ["Milk", "Oat milk", "Orange juice", "Cocoa", "Drinking yogurt", "Champagne"]],
+    ["es", ["Leche", "Leche de avena", "Zumo", "Cacao", "Batido"]],
+  ] as const)("are categorized as beverages, not dairy (%s)", (language, names) => {
+    for (const name of names) {
+      expect(getCategoryIdForItem(name, language), name).toBe("beverages");
+    }
+  });
+});

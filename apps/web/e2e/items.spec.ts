@@ -72,10 +72,10 @@ test.describe("items", () => {
   });
 
   test("sorts items by grocery category, then by name", async ({ app }) => {
-    for (const name of ["water", "zebra cake mix", "milk", "bread", "apples", "bananas"]) {
+    for (const name of ["water", "zebra cake mix", "butter", "bread", "apples", "bananas"]) {
       await app.addItem(name);
     }
-    expect(await app.itemNames()).toEqual(["apples", "bananas", "bread", "milk", "water", "zebra cake mix"]);
+    expect(await app.itemNames()).toEqual(["apples", "bananas", "bread", "butter", "water", "zebra cake mix"]);
   });
 
   test.describe("category headings", () => {
@@ -83,7 +83,7 @@ test.describe("items", () => {
       expect(await app.listLayout()).toEqual([]);
       await expect(app.categoryHeadings).toHaveCount(0);
 
-      for (const name of ["water", "flux capacitor", "milk", "bread", "apples", "bananas"]) {
+      for (const name of ["water", "flux capacitor", "butter", "bread", "apples", "bananas"]) {
         await app.addItem(name);
       }
 
@@ -94,7 +94,7 @@ test.describe("items", () => {
         "# Bread & bakery",
         "bread",
         "# Dairy & eggs",
-        "milk",
+        "butter",
         "# Drinks",
         "water",
         "# Other",
@@ -105,14 +105,14 @@ test.describe("items", () => {
     });
 
     test("a heading disappears with the last card of its category and returns on undo", async ({ app }) => {
-      for (const name of ["apples", "bread", "milk"]) {
+      for (const name of ["apples", "bread", "butter"]) {
         await app.addItem(name);
       }
       await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Bread & bakery", "Dairy & eggs"]);
 
       await app.checkOff("bread");
       await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Dairy & eggs"]);
-      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "milk"]);
+      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "butter"]);
 
       await app.undoToast('"bread" deleted.').getByRole("button", { name: "Undo" }).click();
       await expect(app.categoryHeadings).toHaveText(["Fruit & vegetables", "Bread & bakery", "Dairy & eggs"]);
@@ -122,7 +122,7 @@ test.describe("items", () => {
         "# Bread & bakery",
         "bread",
         "# Dairy & eggs",
-        "milk",
+        "butter",
       ]);
     });
 
@@ -137,12 +137,12 @@ test.describe("items", () => {
     test("the heading follows an edited item into its new category", async ({ app }) => {
       await app.addItem("apples");
       await app.addItem("bread");
-      await app.editItem("bread", { name: "milk" });
-      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "milk"]);
+      await app.editItem("bread", { name: "butter" });
+      expect(await app.listLayout()).toEqual(["# Fruit & vegetables", "apples", "# Dairy & eggs", "butter"]);
     });
 
     test("are translated when the language changes", async ({ app }) => {
-      for (const name of ["apples", "bread", "milk", "water"]) {
+      for (const name of ["apples", "bread", "butter", "water"]) {
         await app.addItem(name);
       }
       // Live switch through the settings: the memoized headings re-render.
@@ -366,16 +366,16 @@ test.describe("items", () => {
       }
       const gridAnimations = await recordGridAnimations(app.page);
 
-      await app.addItem("milk");
+      await app.addItem("butter");
       await expect.poll(async () => (await gridAnimations()).map((entry) => `${entry.name}:${entry.kind}`)).toEqual([
-        "milk:enter",
+        "butter:enter",
         "water:move",
       ]);
       expect(await app.listLayout()).toEqual([
         "# Fruit & vegetables",
         "apples",
         "# Dairy & eggs",
-        "milk",
+        "butter",
         "# Drinks",
         "water",
       ]);

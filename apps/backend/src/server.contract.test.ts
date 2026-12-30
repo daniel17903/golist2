@@ -219,7 +219,7 @@ describe('sharing API contract basics', () => {
     })
 
     expect(itemResponse.statusCode).toBe(200)
-    expect(itemResponse.json()).toEqual(expect.objectContaining({ category: 'milkCheese', iconName: 'tetrapack' }))
+    expect(itemResponse.json()).toEqual(expect.objectContaining({ category: 'beverages', iconName: 'tetrapack' }))
 
     await app.close()
   })
