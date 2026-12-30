@@ -128,6 +128,7 @@ describe("drinks", () => {
 describe("non-drinks containing a drink name", () => {
   it.each([
     ["de", "Insektenspray", "household"],
+    ["de", "Käsespezialität", "milkCheese"],
     ["de", "Milchschnitte", "sweetsSnacks"],
     ["en", "Milky Way", "sweetsSnacks"],
     ["es", "Batidora", "household"],

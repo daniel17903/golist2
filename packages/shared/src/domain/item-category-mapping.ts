@@ -75,7 +75,6 @@ const categoryEntriesDe: CategoryEntry[] = [
       "schnaps",
       "likör",
       "radler",
-      "spezi",
       "tonic",
       "schorle",
       "smoothie",
