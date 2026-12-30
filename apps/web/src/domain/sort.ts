@@ -2,7 +2,7 @@ import { categoryOrderById } from "./categories";
 import type { Item } from "@golist/shared/domain/types";
 
 // Own properties only, so a synced category like "constructor" sorts as unknown
-// (like domain/categoryGroups.ts treats it) instead of producing a NaN order.
+// instead of producing a NaN order.
 const categoryOrder = (category: string): number =>
   Object.hasOwn(categoryOrderById, category) ? categoryOrderById[category] : Number.POSITIVE_INFINITY;
 
