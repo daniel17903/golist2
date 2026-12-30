@@ -15,6 +15,7 @@ import ToastStacks from "./components/ToastStacks";
 
 const JoinListModal = lazy(() => import("./components/JoinListModal"));
 const InviteLandingModal = lazy(() => import("./components/InviteLandingModal"));
+const InstallModal = lazy(() => import("./components/InstallModal"));
 const SettingsModal = lazy(() => import("./components/SettingsModal"));
 const LegalModal = lazy(() => import("./components/LegalModal"));
 const loadAiConnectorsModal = () => import("./components/AiConnectorsModal");
@@ -29,6 +30,7 @@ import { useBackGestureTrap } from "./hooks/useBackGestureTrap";
 import { useCreateListDialog } from "./hooks/useCreateListDialog";
 import { useEditItemDialog } from "./hooks/useEditItemDialog";
 import { useItemExitAnimation } from "./hooks/useItemExitAnimation";
+import { useInstallOffer } from "./hooks/useInstallOffer";
 import { useInviteLanding } from "./hooks/useInviteLanding";
 import { useJoinListDialog } from "./hooks/useJoinListDialog";
 import { useKeyboardInset } from "./hooks/useKeyboardInset";
@@ -102,7 +104,7 @@ const App = () => {
     deviceId,
   } = useAppState();
 
-  const { stack, isPopupOpenRef, openPopup, closePopup, closeTopPopup } = usePopupStack();
+  const { stack, isPopupOpen, isPopupOpenRef, openPopup, closePopup, closeTopPopup } = usePopupStack();
   // On desktop the lists are a permanent column (plain layout, not a popup), so
   // an overlay drawer that was open when the window grew is closed, not carried over.
   const hasListsColumn = useListsColumn();
@@ -111,6 +113,7 @@ const App = () => {
   const isCreateListModalOpen = stack.includes("create-list");
   const isJoinListModalOpen = stack.includes("join-list");
   const isInviteLandingOpen = stack.includes("invite-landing");
+  const isInstallOpen = stack.includes("install");
   const isSettingsModalOpen = stack.includes("settings");
   // The AI sheet replaces the settings sheet on screen: load its chunk while the settings are open, so the
   // settings never vanish into an empty screen while it downloads.
@@ -175,6 +178,7 @@ const App = () => {
   } = useInviteLanding({ openPopup, closePopup, onCopyFailed: handleInviteCopyFailed, onJoinFailed: handleJoinFailed });
 
   useAppBootstrap({ onShareLinkJoinFailed: handleJoinFailed, onIosShareLink: showInviteLanding });
+  const { installMode, installApp, closeInstallOffer } = useInstallOffer({ isLoaded, isPopupOpen, openPopup, closePopup });
   useReportDeviceLists({ lists, deviceId, isLoaded, backendSharingEnabled, backendConnection });
 
   useEffect(() => {
@@ -572,6 +576,12 @@ const App = () => {
             onJoinHere={joinInBrowser}
             onClose={closeInviteLanding}
           />
+        </Suspense>
+      )}
+
+      {isInstallOpen && installMode !== null && (
+        <Suspense fallback={null}>
+          <InstallModal mode={installMode} onInstall={installApp} onClose={closeInstallOffer} />
         </Suspense>
       )}
 

@@ -7,6 +7,7 @@ export type PopupId =
   | "create-list"
   | "join-list"
   | "invite-landing"
+  | "install"
   | "settings"
   | "ai-connectors"
   | "list-stats"

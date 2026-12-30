@@ -801,11 +801,12 @@ body {
   color: #ffffff;
 }
 
-.invite-landing p {
+.invite-landing p,
+.install-offer p {
   color: #ffffff;
 }
 
-.invite-landing__steps {
+.modal__steps {
   margin: 0;
   padding-left: 22px;
   display: flex;
@@ -815,7 +816,19 @@ body {
   line-height: 1.5;
 }
 
-.invite-landing .invite-landing__note {
+.install-offer__intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.install-offer__intro img {
+  flex: none;
+  border-radius: 14px;
+}
+
+.invite-landing .invite-landing__note,
+.install-offer .install-offer__note {
   font-size: 14px;
   color: var(--label);
 }

@@ -45,7 +45,7 @@ const InviteLandingModal = memo(function InviteLandingModal({
       }
     >
       <p>{t("inviteLanding.body")}</p>
-      <ol className="invite-landing__steps">
+      <ol className="modal__steps">
         <li>{t("inviteLanding.stepCopy", { copy: t("inviteLanding.copy") })}</li>
         <li>{t("inviteLanding.stepOpen")}</li>
         <li>{t("inviteLanding.stepPaste", { joinList: t("drawer.joinList"), paste: t("joinList.paste") })}</li>
