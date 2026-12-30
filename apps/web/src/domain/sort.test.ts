@@ -80,4 +80,21 @@ describe("sortItemsForList", () => {
 
     expect(sorted.map((item) => item.id)).toEqual(["b", "a"]);
   });
+
+  it("sorts unknown and inherited category names last", () => {
+    const items = ["constructor", "bread", "toString", "other"].map(
+      (category, index): Item => ({
+        id: category,
+        listId: "list",
+        name: `item ${index}`,
+        iconName: "default",
+        category,
+        deleted: false,
+        createdAt: index,
+        updatedAt: index,
+      }),
+    );
+
+    expect(sortItemsForList(items).map((item) => item.id)).toEqual(["bread", "other", "constructor", "toString"]);
+  });
 });

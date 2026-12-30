@@ -127,6 +127,9 @@ Layout und Farbe verglichen werden; die App liefert Inter **nicht** aus (Entsche
 - Die Kopfzeile verschwindet nicht beim Scrollen der Liste (Liste scrollt, Kopf und Leiste stehen).
 
 ### Kategorie-Überschriften (Einkauf)
+> **Überholt:** Die App zeigt keine Kategorie-Überschriften mehr. Die Artikel stehen nach Kategorie sortiert in einem durchgehenden Raster,
+> die erste Reihe 18px unter dem Header. Die folgenden Regeln beschreiben nur noch die Referenz-Ansichten.
+
 Die Einkaufsliste wird nach Kategorien gruppiert; jede Gruppe hat eine Überschrift (Typografie oben) und ein Raster darunter.
 Pro Kategorie-ID eine Überschrift in der Reihenfolge von `categoryOrderById`; Labels und Reihenfolge siehe Abschnitt 9, Entscheidung 1.
 
@@ -322,7 +325,7 @@ Umsetzung des Drawers und der breiten Layouts (Abweichungen/Festlegungen der App
 
 Entscheidungen des Koordinators zu den früher offenen Punkten (verbindlich):
 
-1. **Kategorie-Überschriften:** **eine Überschrift pro Kategorie-ID** in der bestehenden Reihenfolge `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4,
+1. **Kategorie-Überschriften** (überholt, siehe Abschnitt 4: die App zeigt keine mehr)**:** **eine Überschrift pro Kategorie-ID** in der bestehenden Reihenfolge `categoryOrderById` (Obst & Gemüse 1, Brot 2, Milch/Käse 3, Fleisch/Fisch 4,
    Getreide 5, Gewürze/Konserven 6, Süßes/Snacks 7, Getränke 8, Haushalt 9, TK 10, Sonstiges 11). Die **Sortierung bleibt unverändert**. Neue i18n-Strings de/en/es pro Kategorie;
    de-Labels: `fruitsVegetables` „Obst & Gemüse“, `bread` „Brot & Backwaren“, `milkCheese` „Kühlregal“, `meatFish` „Fleisch & Fisch“, `cereals` „Getreide, Nudeln & Nüsse“ (so in der App seit #411: die Kategorie enthält auch Nüsse),
    `spicesCanned` „Gewürze & Konserven“, `sweetsSnacks` „Süßes & Snacks“, `beverages` „Getränke“, `household` „Haushalt“, `convenienceProductFrozen` „Tiefkühl & Fertiggerichte“,

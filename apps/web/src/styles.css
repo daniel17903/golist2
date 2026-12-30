@@ -305,10 +305,7 @@ body {
   /* Up to 420px always 3 columns (320px must not scroll sideways), wider
      (landscape, tablet, desktop) as many columns as fit at >= 120px. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  /* The gap is also subtracted from the category headings' margins (below), so
-     heading spacing is 18px above / 8px below at every gap size. */
-  --grid-gap: 7px;
-  gap: var(--grid-gap);
+  gap: 7px;
   padding: 0 10px;
   color: #ffffff;
   /* The pop-in (scale 1.06 + rotation) and the grid glide of the outer tiles reach past the
@@ -321,7 +318,7 @@ body {
 @media (min-width: 421px) {
   .list-grid {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    --grid-gap: 10px;
+    gap: 10px;
   }
 }
 
@@ -331,7 +328,7 @@ body {
    redesign (measured per column, issue #419). */
 @media (max-width: 359px) {
   .list-grid {
-    --grid-gap: 4px;
+    gap: 4px;
     padding: 0 4px;
   }
 
@@ -340,24 +337,9 @@ body {
   }
 }
 
-/* Category heading: a full-width item of .list-grid, followed by its cards. */
-.category-heading {
-  grid-column: 1 / -1;
-  /* Spec: 18px above, 8px below. The grid's row gap adds to both, so it is taken
-     off here (issue #410). */
-  margin: calc(18px - var(--grid-gap, 0px)) 6px calc(8px - var(--grid-gap, 0px));
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.25px;
-  /* 1.35 like the reference's headings (they inherit the page's line height). */
-  line-height: 1.35;
-  /* Colour is inherited from the page, so it stays readable on both the current
-     light background and the dark Brise shell. */
-}
-
-/* No row gap above the first heading: it keeps the full 18px below the header. */
-.list-grid > .category-heading:first-child {
-  margin-top: 18px;
+/* Space between the header and the first row; the empty state brings its own. */
+.list-grid:has(> .item-card) {
+  padding-top: 18px;
 }
 
 /* Item tile (Brise): flat, borderless, grows with its text (min-height instead
