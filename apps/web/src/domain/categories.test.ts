@@ -115,12 +115,24 @@ describe("categories helpers", () => {
 
 describe("drinks", () => {
   it.each([
-    ["de", ["Milch", "Hafermilch", "Apfelsaft", "Eistee", "Kakao", "Trinkjoghurt", "Champagner"]],
+    ["de", ["Milch", "Hafermilch", "Apfelsaft", "Eistee", "Kakao", "Trinkjoghurt", "Joghurt-Drink", "Champagner"]],
     ["en", ["Milk", "Oat milk", "Orange juice", "Cocoa", "Drinking yogurt", "Champagne"]],
     ["es", ["Leche", "Leche de avena", "Zumo", "Cacao", "Batido"]],
   ] as const)("are categorized as beverages, not dairy (%s)", (language, names) => {
     for (const name of names) {
       expect(getCategoryIdForItem(name, language), name).toBe("beverages");
     }
+  });
+});
+
+describe("non-drinks containing a drink name", () => {
+  it.each([
+    ["de", "Insektenspray", "household"],
+    ["de", "Milchschnitte", "sweetsSnacks"],
+    ["en", "Milky Way", "sweetsSnacks"],
+    ["es", "Batidora", "household"],
+    ["es", "Dulce de leche", "milkCheese"],
+  ] as const)("keeps %s %s out of beverages", (language, name, category) => {
+    expect(getCategoryIdForItem(name, language)).toBe(category);
   });
 });

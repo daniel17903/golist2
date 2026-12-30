@@ -61,6 +61,12 @@ const categoryEntriesDe: CategoryEntry[] = [
       "hefeweizen",
       "red bull",
       "trinken",
+      "joghurtdrink",
+      "joghurt drink",
+      "cappuccino",
+      "kombucha",
+      "aperol",
+      "energydrink",
       "sekt",
       "champagner",
       "prosecco",
@@ -101,6 +107,9 @@ const categoryEntriesDe: CategoryEntry[] = [
   {
     "assetFileName": "box",
     "matchingNames": [
+      "insektenspray",
+      "insektenschutz",
+      "insektengitter",
       "box",
       "spülmaschinen tabs",
       "spülmaschinen-tabs",
@@ -822,6 +831,7 @@ const categoryEntriesDe: CategoryEntry[] = [
   {
     "assetFileName": "sweets",
     "matchingNames": [
+      "milchschnitte",
       "chips",
       "gummibärchen",
       "süssigkeiten",
@@ -979,6 +989,9 @@ const categoryEntriesEn: CategoryEntry[] = [
       "drink",
       "sparkling water",
       "apple spritzer",
+      "cappuccino",
+      "kombucha",
+      "aperol",
       "champagne",
       "prosecco",
       "whisky",
@@ -1756,6 +1769,7 @@ const categoryEntriesEn: CategoryEntry[] = [
   {
     "assetFileName": "sweets",
     "matchingNames": [
+      "milky way",
       "chips",
       "crisps",
       "liquorice",
@@ -1899,6 +1913,14 @@ const categoryEntriesEs: CategoryEntry[] = [
     "matchingNames": [
       "agua",
       "agua con gas",
+      "bebida de yogur",
+      "yogur líquido",
+      "cappuccino",
+      "kombucha",
+      "aperol",
+      "refresco",
+      "gaseosa",
+      "horchata",
       "champán",
       "prosecco",
       "whisky",
@@ -1950,6 +1972,7 @@ const categoryEntriesEs: CategoryEntry[] = [
   {
     "assetFileName": "box",
     "matchingNames": [
+      "batidor",
       "almidón",
       "almidón alimenticio",
       "bizcocho hecho con huevos",
@@ -2060,6 +2083,7 @@ const categoryEntriesEs: CategoryEntry[] = [
   {
     "assetFileName": "cup",
     "matchingNames": [
+      "dulce de leche",
       "ccrea agria",
       "crema",
       "crema batida",
